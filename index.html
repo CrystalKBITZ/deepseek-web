@@ -627,22 +627,31 @@ async function pollSync() {
   if (!cloud || !cloud.length) return;
 
   const sig = cloudSignature(cloud);
-  if (sig === lastCloudSig) return;   // 没变化
+  if (sig === lastCloudSig) return;   // 云端没变化
   lastCloudSig = sig;
 
-  // 合并：云端为准，但保留本地独有的
-  const merged = cloud.slice();
-  sessions.forEach(local => {
-    if (!cloud.find(c => c.id === local.id)) merged.push(local);
+  // 关键：逐条比较，永远保留「消息更多」的那一份
+  // （本地刚发出的消息可能还没同步到云端，不能被云端覆盖掉）
+  const merged = cloud.map(remote => {
+    const local = sessions.find(x => x.id === remote.id);
+    if (!local) return remote;
+    const localCount = local.messages ? local.messages.length : 0;
+    const remoteCount = remote.messages ? remote.messages.length : 0;
+    // 本地更完整 → 用本地；否则用云端
+    return localCount > remoteCount ? local : remote;
   });
 
-  const before = JSON.stringify(sessions.map(x => x.id + x.messages.length));
+  // 本地独有、云端还没有的会话补进来
+  sessions.forEach(local => {
+    if (!merged.find(m => m.id === local.id)) merged.push(local);
+  });
+
+  // 只有当内容真的变了才重建界面
+  const before = JSON.stringify(sessions.map(x => x.id + ":" + (x.messages || []).length + ":" + (x.title || "")));
+  const after = JSON.stringify(merged.map(x => x.id + ":" + (x.messages || []).length + ":" + (x.title || "")));
+  if (before === after) return;
+
   sessions = merged;
-  const after = JSON.stringify(sessions.map(x => x.id + x.messages.length));
-
-  if (before === after) return;   // 界面无需更新
-
-  // 保持当前选中的会话
   if (!currentId || !sessions.find(x => x.id === currentId)) {
     currentId = sessions[0].id;
   }

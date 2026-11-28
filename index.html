@@ -452,6 +452,27 @@
   .pop-opt.active { background: var(--bg-active); color: var(--brand); }
   .pop-divider { height: 1px; background: var(--border); margin: 4px 10px; }
 
+
+  #sidebar.collapsed {
+    width: 0;
+    overflow: hidden;
+    border-right: none;
+  }
+  .expand-btn {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 20;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .expand-btn:hover { background: var(--bg-hover); }
+  #main { position: relative; }
+
   @media (max-width: 760px) {
     #sidebar { display: none; }
     .msg { padding: 0 18px; font-size: 15px; }
@@ -484,6 +505,8 @@
       <div class="brand">
         <div class="brand-logo" id="brandLogo"></div>
         <div class="brand-name">DeepSeek</div>
+        <div style="flex:1"></div>
+        <button class="side-btn" id="collapseBtn" title="收起边栏">◧</button>
       </div>
       <button id="newChat">+ 新建对话</button>
     </div>
@@ -497,6 +520,7 @@
   </div>
 
   <div id="main">
+    <button class="side-btn expand-btn" id="expandBtn" title="展开边栏" style="display:none">◨</button>
     <!-- 模型弹层 -->
     <div id="modelPopover" class="popover">
       <div class="pop-section">
@@ -821,6 +845,34 @@ function timeGroup(session) {
   if (diffDays <= 30) return "30 天内";
   return "更早";
 }
+
+
+/* ---------- 侧边栏折叠 ---------- */
+(function initCollapse() {
+  const sidebar = document.getElementById("sidebar");
+  const collapseBtn = document.getElementById("collapseBtn");
+  const expandBtn = document.getElementById("expandBtn");
+  if (!sidebar || !collapseBtn || !expandBtn) return;
+
+  function setCollapsed(collapsed) {
+    if (collapsed) {
+      sidebar.classList.add("collapsed");
+      expandBtn.style.display = "flex";
+    } else {
+      sidebar.classList.remove("collapsed");
+      expandBtn.style.display = "none";
+    }
+    localStorage.setItem("ds_sidebar_collapsed", collapsed ? "1" : "0");
+  }
+
+  collapseBtn.onclick = function () { setCollapsed(true); };
+  expandBtn.onclick = function () { setCollapsed(false); };
+
+  // 恢复上次状态
+  if (localStorage.getItem("ds_sidebar_collapsed") === "1") {
+    setCollapsed(true);
+  }
+})();
 
 const ENC_KEY = "PwFneC+M7z+O7CmR4PeE2fxv4YPLeNZE2PWRfNR4ZvvsnmmvPIGx+LKcbB6kwS+M2Ub7VFwWUicPqydaijCpTQFRIJqCU1HwNl+RR0VdNA==";   // 形如 "base64(salt|iv|密文)"
 const ADMIN_USER = "xiao";

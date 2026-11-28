@@ -544,6 +544,70 @@
    加密配置 —— 部署前由本地工具生成，替换下面的 ENC_KEY
    ============================================================ */
 const LOGO_SVG = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="width:62%;height:62%"><path d="M17 17 h30 a7 7 0 0 1 7 7 v15 a7 7 0 0 1 -7 7 h-15 l-9 8 v-8 h-6 a7 7 0 0 1 -7 -7 v-15 a7 7 0 0 1 7 -7 z" fill="#fff" fill-opacity="0.97"/><path d="M21 29 q3.5 -4.5 7 0 t7 0 t7 0 t7 0" stroke="#5b73ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 38 q3.5 -4.5 7 0 t7 0 t7 0 t7 0" stroke="#5b73ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/></svg>';
+
+/* ---------- Supabase 历史同步 ---------- */
+const SB_URL = "https://ynmfgbbulukjbnkxghgh.supabase.co";
+const SB_KEY = "sb_publishable_gUDECaM2kvg1eAkipBJSUQ_b99Jyrza";
+const SB_TABLE = "/rest/v1/dsweb_sessions";
+
+function sbHeaders() {
+  return {
+    "apikey": SB_KEY,
+    "Authorization": "Bearer " + SB_KEY,
+    "Content-Type": "application/json"
+  };
+}
+
+/** 拉取全部会话（按更新时间倒序）。 */
+async function sbLoadAll() {
+  try {
+    const r = await fetch(SB_URL + SB_TABLE + "?select=*&order=updated_at.desc", {
+      headers: sbHeaders()
+    });
+    if (!r.ok) return [];
+    const rows = await r.json();
+    return rows.map(row => ({
+      id: row.id,
+      title: row.title || "新对话",
+      model: row.model || "deepseek-flash",
+      messages: row.messages || []
+    }));
+  } catch (e) {
+    return [];
+  }
+}
+
+/** 保存（或更新）一个会话。 */
+async function sbSave(session) {
+  try {
+    await fetch(SB_URL + SB_TABLE, {
+      method: "POST",
+      headers: Object.assign({}, sbHeaders(), {
+        "Prefer": "resolution=merge-duplicates,return=minimal"
+      }),
+      body: JSON.stringify({
+        id: session.id,
+        title: session.title,
+        model: session.model,
+        messages: session.messages,
+        updated_at: new Date().toISOString()
+      })
+    });
+  } catch (e) {
+  }
+}
+
+/** 删除一个会话。 */
+async function sbDelete(id) {
+  try {
+    await fetch(SB_URL + SB_TABLE + "?id=eq." + encodeURIComponent(id), {
+      method: "DELETE",
+      headers: sbHeaders()
+    });
+  } catch (e) {
+  }
+}
+
 const ENC_KEY = "PwFneC+M7z+O7CmR4PeE2fxv4YPLeNZE2PWRfNR4ZvvsnmmvPIGx+LKcbB6kwS+M2Ub7VFwWUicPqydaijCpTQFRIJqCU1HwNl+RR0VdNA==";   // 形如 "base64(salt|iv|密文)"
 const ADMIN_USER = "xiao";
 const ADMIN_PWD_SHA256 = "1e3e4fee125e5a470424a250093a9d743964b05c26ab8efdb59569f44a2ce573";
@@ -596,13 +660,21 @@ function loadSessions() {
   catch (e) { sessions = []; }
 }
 function saveSessions() {
+  // 本地缓存（离线可用）
   localStorage.setItem(LS_SESSIONS, JSON.stringify(sessions));
+}
+
+/** 把当前会话同步到云端。 */
+function syncCurrent() {
+  const s = current();
+  if (s) sbSave(s);
 }
 function newSession() {
   const s = { id: "s" + Date.now(), title: "新对话", messages: [], model: "deepseek-flash" };
   sessions.unshift(s);
   currentId = s.id;
   saveSessions();
+  sbSave(s);
   renderSessions();
   renderChat();
   return s;
@@ -629,7 +701,9 @@ function renderSessions() {
       e.stopPropagation();
       sessions = sessions.filter(x => x.id !== s.id);
       if (currentId === s.id) currentId = sessions.length ? sessions[0].id : null;
-      saveSessions(); renderSessions(); renderChat();
+      saveSessions();
+      sbDelete(s.id);
+      renderSessions(); renderChat();
     };
     d.appendChild(t); d.appendChild(del);
     d.onclick = function () {
@@ -698,7 +772,9 @@ async function send() {
 
   s.messages.push({ role: "user", content: text });
   if (s.title === "新对话") s.title = text.slice(0, 20);
-  saveSessions(); renderSessions(); renderChat();
+  saveSessions();
+  sbSave(s);
+  renderSessions(); renderChat();
 
   setBusy(true);
   const bubble = addMsgEl("assistant", "");
@@ -759,6 +835,7 @@ async function send() {
     bubble.classList.remove("cursor");
     s.messages.push({ role: "assistant", content: full });
     saveSessions();
+    sbSave(s);
   } catch (e) {
     bubble.classList.remove("cursor");
     bubble.className = "msg sys";
@@ -1046,9 +1123,24 @@ async function doLogin() {
 function enterApp() {
   loginEl.classList.add("hidden");
   document.getElementById("app").classList.add("show");
+  // 先从本地缓存快速渲染，再从云端拉取覆盖
   loadSessions();
   if (!sessions.length) newSession();
   else { currentId = sessions[0].id; renderSessions(); renderChat(); }
+
+  // 云端同步
+  addMsgEl("sys", "正在同步云端历史…");
+  sbLoadAll().then(cloud => {
+    if (cloud && cloud.length) {
+      sessions = cloud;
+      currentId = sessions[0].id;
+      saveSessions();
+      renderSessions();
+      renderChat();
+    } else if (!sessions.length) {
+      newSession();
+    }
+  });
   if (typeof syncChip === "function") syncChip();
   // 余额：登录后立即查一次，之后每 60 秒刷新
   if (typeof refreshBalance === "function") {

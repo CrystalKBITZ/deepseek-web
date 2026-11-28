@@ -683,7 +683,7 @@ let resuming = false;
 async function requestReply(s) {
   setBusy(true);
   const bubble = addMsgEl("assistant", "");
-  bubble.classList.add("cursor");
+  bubble.innerHTML = '<span class=\"typing\"><i></i><i></i><i></i></span>';
 
   try {
     const resp = await fetch(API_ENDPOINT, {
@@ -702,8 +702,7 @@ async function requestReply(s) {
 
     if (!resp.ok) {
       const t = await resp.text();
-      bubble.classList.remove("cursor");
-      bubble.className = "msg sys";
+        bubble.className = "msg sys";
       bubble.textContent = "请求失败 HTTP " + resp.status + "：" + t.slice(0, 200);
       s.pending = false;
       saveSessions();
@@ -732,6 +731,7 @@ async function requestReply(s) {
           const obj = JSON.parse(payload);
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
           if (delta && delta.content) {
+            if (full === "") bubble.innerHTML = "";
             full += delta.content;
             bubble.innerHTML = md(full);
             chatEl.scrollTop = chatEl.scrollHeight;
@@ -741,7 +741,6 @@ async function requestReply(s) {
       }
     }
 
-    bubble.classList.remove("cursor");
     if (full) {
       s.messages.push({ role: "assistant", content: full });
       s.pending = false;
@@ -752,7 +751,6 @@ async function requestReply(s) {
       bubble.textContent = "没有收到回复内容，请重试";
     }
   } catch (e) {
-    bubble.classList.remove("cursor");
     bubble.className = "msg sys";
     bubble.textContent = "网络错误：" + e.message;
   }
@@ -1068,7 +1066,7 @@ async function send() {
 
   setBusy(true);
   const bubble = addMsgEl("assistant", "");
-  bubble.classList.add("cursor");
+  bubble.innerHTML = '<span class=\"typing\"><i></i><i></i><i></i></span>';
 
   try {
     const resp = await fetch(API_ENDPOINT, {
@@ -1087,8 +1085,7 @@ async function send() {
 
     if (!resp.ok) {
       const t = await resp.text();
-      bubble.classList.remove("cursor");
-      bubble.className = "msg sys";
+        bubble.className = "msg sys";
       bubble.textContent = "请求失败 HTTP " + resp.status + "：" + t.slice(0, 200);
       s.pending = false;
       saveSessions();
@@ -1117,6 +1114,7 @@ async function send() {
           const obj = JSON.parse(payload);
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
           if (delta && delta.content) {
+            if (full === "") bubble.innerHTML = "";
             full += delta.content;
             bubble.innerHTML = md(full);
             chatEl.scrollTop = chatEl.scrollHeight;
@@ -1125,13 +1123,11 @@ async function send() {
       }
     }
 
-    bubble.classList.remove("cursor");
     s.messages.push({ role: "assistant", content: full });
     s.pending = false;
     saveSessions();
     sbSave(s);
   } catch (e) {
-    bubble.classList.remove("cursor");
     bubble.className = "msg sys";
     bubble.textContent = "网络错误：" + e.message;
     s.pending = false;

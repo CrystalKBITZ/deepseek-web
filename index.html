@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>DeepSeek 网页版</title>
+<title>DeepSeek</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -11,48 +11,160 @@
     background: #0d1117;
     color: #e6edf3;
     font-family: -apple-system, "Microsoft YaHei UI", "Segoe UI", sans-serif;
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
+    height: 100vh; height: 100dvh;
+    overflow: hidden;
   }
-  header {
+
+  /* ---------- 登录页 ---------- */
+  #login {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: #0d1117;
+    z-index: 200;
+  }
+  #login.hidden { display: none; }
+  .login-card {
+    width: 100%; max-width: 340px;
+    background: #161b22;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 30px 24px;
+    text-align: center;
+  }
+  .login-logo {
+    width: 54px; height: 54px; border-radius: 15px;
+    background: linear-gradient(135deg, #4f7cff, #a35bff);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    font-size: 22px; font-weight: 700; color: #fff;
+  }
+  .login-card h1 { font-size: 17px; margin-bottom: 6px; }
+  .login-card p { font-size: 12px; color: #8b949e; margin-bottom: 20px; }
+  #pwd {
+    width: 100%;
+    background: #0d1117;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    color: #e6edf3;
+    font-size: 14px;
+    padding: 11px 13px;
+    outline: none;
+    margin-bottom: 12px;
+  }
+  #pwd:focus { border-color: #1f6feb; }
+  #loginBtn {
+    width: 100%;
+    background: #1f6feb; color: #fff; border: none;
+    border-radius: 10px; padding: 11px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  #loginBtn:disabled { background: #30363d; color: #6e7681; }
+  #loginMsg { font-size: 12px; margin-top: 12px; min-height: 18px; }
+
+  /* ---------- 主界面 ---------- */
+  #app { display: none; height: 100%; }
+  #app.show { display: flex; }
+
+  #sidebar {
+    width: 220px;
+    background: #010409;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    display: flex; flex-direction: column;
+    flex-shrink: 0;
+  }
+  .sidebar-head {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 9px;
+    margin-bottom: 12px;
+  }
+  .brand-logo {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: linear-gradient(135deg, #4f7cff, #a35bff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+  }
+  .brand-name { font-size: 14px; font-weight: 600; }
+  #newChat {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 9px;
+    color: #e6edf3;
+    font-size: 13px;
+    padding: 9px;
+    cursor: pointer;
+  }
+  #newChat:hover { background: rgba(255,255,255,0.1); }
+  #sessions {
+    flex: 1; overflow-y: auto; padding: 8px;
+  }
+  .session {
+    padding: 9px 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #8b949e;
+    cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 3px;
+  }
+  .session:hover { background: rgba(255,255,255,0.05); color: #e6edf3; }
+  .session.active { background: rgba(31,111,235,0.16); color: #e6edf3; }
+  .session span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .session .del {
+    opacity: 0; font-size: 14px; color: #6e7681;
+    padding: 0 3px; border-radius: 4px;
+  }
+  .session:hover .del { opacity: 1; }
+  .session .del:hover { color: #f85149; }
+  .sidebar-foot {
+    padding: 10px 14px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: #6e7681;
+  }
+  .side-btn {
+    background: none; border: none; color: #8b949e;
+    cursor: pointer; font-size: 15px; padding: 4px 6px; border-radius: 6px;
+  }
+  .side-btn:hover { background: rgba(255,255,255,0.06); color: #e6edf3; }
+
+  #main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #topbar {
     display: flex; align-items: center; gap: 10px;
-    padding: 12px 16px;
+    padding: 10px 16px;
     border-bottom: 1px solid rgba(255,255,255,0.08);
     flex-shrink: 0;
   }
-  .logo {
-    width: 28px; height: 28px; border-radius: 8px;
-    background: linear-gradient(135deg, #4f7cff, #a35bff);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 13px; font-weight: 700; color: #fff;
+  #modelSelect {
+    background: #161b22;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: #e6edf3;
+    font-size: 12.5px;
+    padding: 6px 10px;
+    outline: none;
   }
-  .title { font-size: 15px; font-weight: 600; }
-  .grow { flex: 1; }
-  .icon-btn {
-    background: none; border: none; color: #8b949e; cursor: pointer;
-    font-size: 18px; padding: 6px 8px; border-radius: 8px;
-  }
-  .icon-btn:hover { background: rgba(255,255,255,0.06); color: #e6edf3; }
-
   #chat {
-    flex: 1; overflow-y: auto; padding: 16px;
-    display: flex; flex-direction: column; gap: 14px;
+    flex: 1; overflow-y: auto; padding: 18px;
+    display: flex; flex-direction: column; gap: 16px;
   }
   .msg {
     max-width: 82%;
-    padding: 11px 14px;
-    border-radius: 14px;
-    font-size: 14px;
-    line-height: 1.65;
+    padding: 12px 15px;
+    border-radius: 15px;
+    font-size: 14.5px;
+    line-height: 1.7;
     white-space: pre-wrap;
     word-break: break-word;
   }
   .msg.user {
     align-self: flex-end;
-    background: #1f6feb;
-    color: #fff;
+    background: #1f6feb; color: #fff;
     border-bottom-right-radius: 5px;
   }
   .msg.ai {
@@ -65,26 +177,31 @@
     align-self: center;
     background: rgba(255,192,67,0.12);
     color: #ffc043;
-    font-size: 12.5px;
-    border-radius: 8px;
+    font-size: 12.5px; border-radius: 8px;
+  }
+  .msg.ai pre {
+    background: #0d1117; padding: 11px; border-radius: 9px;
+    overflow-x: auto; margin: 8px 0;
+    font-family: Consolas, monospace; font-size: 13px;
+    border: 1px solid rgba(255,255,255,0.06);
   }
   .msg.ai code {
     background: rgba(255,255,255,0.08);
     padding: 1px 5px; border-radius: 4px;
     font-family: Consolas, monospace; font-size: 13px;
   }
-  .msg.ai pre {
-    background: #0d1117; padding: 10px; border-radius: 8px;
-    overflow-x: auto; margin: 8px 0;
-    font-family: Consolas, monospace; font-size: 12.5px;
-    border: 1px solid rgba(255,255,255,0.06);
+  .cursor::after {
+    content: '▍';
+    animation: blink 1s steps(2) infinite;
+    color: #1f6feb;
   }
+  @keyframes blink { 50% { opacity: 0; } }
 
   #composer {
     flex-shrink: 0;
-    padding: 10px 12px 14px;
+    padding: 10px 16px 16px;
     border-top: 1px solid rgba(255,255,255,0.08);
-    display: flex; gap: 8px; align-items: flex-end;
+    display: flex; gap: 9px; align-items: flex-end;
   }
   #input {
     flex: 1;
@@ -93,280 +210,378 @@
     border-radius: 12px;
     color: #e6edf3;
     font-family: inherit;
-    font-size: 14px;
-    padding: 10px 12px;
+    font-size: 14.5px;
+    padding: 11px 13px;
     resize: none;
-    max-height: 140px;
+    max-height: 160px;
     outline: none;
-    line-height: 1.5;
+    line-height: 1.55;
   }
   #input:focus { border-color: #1f6feb; }
   #send {
     background: #1f6feb; color: #fff; border: none;
-    border-radius: 12px; padding: 10px 18px;
+    border-radius: 12px; padding: 11px 20px;
     font-size: 14px; font-weight: 600; cursor: pointer;
-    height: 42px;
+    height: 44px;
   }
   #send:disabled { background: #30363d; color: #6e7681; cursor: not-allowed; }
 
-  /* 设置弹窗 */
-  #settings {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.7);
-    display: none;
-    align-items: center; justify-content: center;
-    padding: 20px;
-    z-index: 100;
-  }
-  #settings.show { display: flex; }
-  .panel {
-    background: #161b22;
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 16px;
-    padding: 22px;
-    width: 100%; max-width: 420px;
-  }
-  .panel h2 { font-size: 16px; margin-bottom: 6px; }
-  .panel p { font-size: 12px; color: #8b949e; margin-bottom: 16px; line-height: 1.6; }
-  .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 6px; }
-  .field input {
-    width: 100%;
-    background: #0d1117;
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 9px;
-    color: #e6edf3;
-    font-size: 13px;
-    padding: 9px 11px;
-    outline: none;
-    font-family: Consolas, monospace;
-  }
-  .field input:focus { border-color: #1f6feb; }
-  .panel-actions { display: flex; gap: 9px; margin-top: 18px; }
-  .btn {
-    flex: 1; padding: 10px; border-radius: 9px;
-    font-size: 13px; font-weight: 600; cursor: pointer; border: none;
-  }
-  .btn-primary { background: #1f6feb; color: #fff; }
-  .btn-ghost { background: rgba(255,255,255,0.06); color: #e6edf3; }
-  .tiny { font-size: 11px; color: #6e7681; margin-top: 12px; line-height: 1.6; }
-
-  @media (max-width: 500px) {
+  @media (max-width: 700px) {
+    #sidebar { display: none; }
     .msg { max-width: 92%; }
-    header { padding: 10px 12px; }
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">DS</div>
-  <div class="title">DeepSeek</div>
-  <div class="grow"></div>
-  <button class="icon-btn" id="btnClear" title="清空对话">🗑</button>
-  <button class="icon-btn" id="btnSettings" title="设置">⚙</button>
-</header>
-
-<div id="chat"></div>
-
-<div id="composer">
-  <textarea id="input" rows="1" placeholder="输入消息…（Enter 发送，Shift+Enter 换行）"></textarea>
-  <button id="send">发送</button>
+<!-- ========== 登录 ========== -->
+<div id="login">
+  <div class="login-card">
+    <div class="login-logo">DS</div>
+    <h1>管理员登录</h1>
+    <p>请输入管理员密码</p>
+    <input id="pwd" type="password" placeholder="密码" autocomplete="current-password">
+    <button id="loginBtn">登录</button>
+    <div id="loginMsg"></div>
+  </div>
 </div>
 
-<div id="settings">
-  <div class="panel">
-    <h2>设置</h2>
-    <p>API 密钥只保存在你这台设备的浏览器里，不会上传到任何服务器。</p>
-    <div class="field">
-      <label>API 地址</label>
-      <input id="cfgEndpoint" placeholder="https://api.deepseek.com/v1/chat/completions">
+<!-- ========== 主界面 ========== -->
+<div id="app">
+  <div id="sidebar">
+    <div class="sidebar-head">
+      <div class="brand">
+        <div class="brand-logo">DS</div>
+        <div class="brand-name">DeepSeek</div>
+      </div>
+      <button id="newChat">+ 新建对话</button>
     </div>
-    <div class="field">
-      <label>API 密钥</label>
-      <input id="cfgKey" type="password" placeholder="sk-...">
+    <div id="sessions"></div>
+    <div class="sidebar-foot">
+      <span id="modelHint">deepseek-chat</span>
+      <button class="side-btn" id="logoutBtn" title="退出登录">⏻</button>
     </div>
-    <div class="field">
-      <label>模型</label>
-      <input id="cfgModel" placeholder="deepseek-chat">
+  </div>
+
+  <div id="main">
+    <div id="topbar">
+      <select id="modelSelect">
+        <option value="deepseek-chat">deepseek-chat</option>
+        <option value="deepseek-reasoner">deepseek-reasoner</option>
+      </select>
+      <div style="flex:1"></div>
+      <span style="font-size:11.5px;color:#6e7681">已登录</span>
     </div>
-    <div class="panel-actions">
-      <button class="btn btn-ghost" id="btnCancel">取消</button>
-      <button class="btn btn-primary" id="btnSave">保存</button>
+    <div id="chat"></div>
+    <div id="composer">
+      <textarea id="input" rows="1" placeholder="发送消息…（Enter 发送，Shift+Enter 换行）"></textarea>
+      <button id="send">发送</button>
     </div>
-    <div class="tiny">密钥存在 localStorage，换浏览器要重新填一次。</div>
   </div>
 </div>
 
 <script>
-(function () {
-  const chatEl = document.getElementById('chat');
-  const inputEl = document.getElementById('input');
-  const sendBtn = document.getElementById('send');
-  const settingsEl = document.getElementById('settings');
-  const cfgEndpoint = document.getElementById('cfgEndpoint');
-  const cfgKey = document.getElementById('cfgKey');
-  const cfgModel = document.getElementById('cfgModel');
+/* ============================================================
+   加密配置 —— 部署前由本地工具生成，替换下面的 ENC_KEY
+   ============================================================ */
+const ENC_KEY = "PLACEHOLDER";   // 形如 "base64(salt|iv|密文)"
+const API_ENDPOINT = "https://api.deepseek.com/v1/chat/completions";
 
-  const LS_KEY = 'ds_web_cfg';
-  let history = [];
-  let busy = false;
+/* ---------- 工具：base64 / 加解密 ---------- */
+function b64decode(s) {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function b64encode(buf) {
+  let s = "";
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
 
-  function loadCfg() {
-    try {
-      return JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-    } catch (e) {
-      return {};
-    }
+async function decryptKey(password, payloadB64) {
+  const raw = b64decode(payloadB64);
+  const salt = raw.slice(0, 16);
+  const iv = raw.slice(16, 28);
+  const data = raw.slice(28);
+
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    "raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveKey"]
+  );
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+  return new TextDecoder().decode(plain);
+}
+
+/* ---------- 会话存储 ---------- */
+const LS_SESSIONS = "ds_sessions_v1";
+let sessions = [];
+let currentId = null;
+let apiKey = null;
+let busy = false;
+
+function loadSessions() {
+  try { sessions = JSON.parse(localStorage.getItem(LS_SESSIONS) || "[]"); }
+  catch (e) { sessions = []; }
+}
+function saveSessions() {
+  localStorage.setItem(LS_SESSIONS, JSON.stringify(sessions));
+}
+function newSession() {
+  const s = { id: "s" + Date.now(), title: "新对话", messages: [], model: "deepseek-chat" };
+  sessions.unshift(s);
+  currentId = s.id;
+  saveSessions();
+  renderSessions();
+  renderChat();
+  return s;
+}
+function current() {
+  return sessions.find(s => s.id === currentId);
+}
+
+/* ---------- 渲染 ---------- */
+const sessionsEl = document.getElementById("sessions");
+const chatEl = document.getElementById("chat");
+
+function renderSessions() {
+  sessionsEl.innerHTML = "";
+  sessions.forEach(s => {
+    const d = document.createElement("div");
+    d.className = "session" + (s.id === currentId ? " active" : "");
+    const t = document.createElement("span");
+    t.textContent = s.title || "新对话";
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "×";
+    del.onclick = function (e) {
+      e.stopPropagation();
+      sessions = sessions.filter(x => x.id !== s.id);
+      if (currentId === s.id) currentId = sessions.length ? sessions[0].id : null;
+      saveSessions(); renderSessions(); renderChat();
+    };
+    d.appendChild(t); d.appendChild(del);
+    d.onclick = function () {
+      currentId = s.id;
+      renderSessions(); renderChat();
+      document.getElementById("modelSelect").value = s.model || "deepseek-chat";
+    };
+    sessionsEl.appendChild(d);
+  });
+}
+
+function renderChat() {
+  chatEl.innerHTML = "";
+  const s = current();
+  if (!s) {
+    addMsgEl("sys", "点左侧「新建对话」开始");
+    return;
   }
-
-  function saveCfg(cfg) {
-    localStorage.setItem(LS_KEY, JSON.stringify(cfg));
+  if (!s.messages.length) {
+    addMsgEl("sys", "已就绪，输入消息开始对话");
   }
+  s.messages.forEach(m => addMsgEl(m.role === "user" ? "user" : "assistant", m.content));
+}
 
-  let cfg = loadCfg();
-  if (!cfg.endpoint) cfg.endpoint = 'https://api.deepseek.com/v1/chat/completions';
-  if (!cfg.model) cfg.model = 'deepseek-chat';
+function addMsgEl(role, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "user" ? "user" : role === "assistant" ? "ai" : "sys");
+  if (role === "assistant") div.innerHTML = md(text);
+  else div.textContent = text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
 
-  function configReady() {
-    return cfg.key && cfg.endpoint && cfg.model;
-  }
+function md(text) {
+  let esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  esc = esc.replace(/```([\s\S]*?)```/g, (m, c) => "<pre>" + c.replace(/^\n/, "") + "</pre>");
+  esc = esc.replace(/`([^`]+)`/g, "<code>$1</code>");
+  esc = esc.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  return esc;
+}
 
-  function openSettings() {
-    cfgEndpoint.value = cfg.endpoint || '';
-    cfgKey.value = cfg.key || '';
-    cfgModel.value = cfg.model || '';
-    settingsEl.classList.add('show');
-    cfgKey.focus();
-  }
+/* ---------- 发送 ---------- */
+const inputEl = document.getElementById("input");
+const sendBtn = document.getElementById("send");
 
-  function closeSettings() {
-    settingsEl.classList.remove('show');
-  }
+function autoResize() {
+  inputEl.style.height = "auto";
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px";
+}
+inputEl.addEventListener("input", autoResize);
 
-  document.getElementById('btnSettings').onclick = openSettings;
-  document.getElementById('btnCancel').onclick = closeSettings;
-  document.getElementById('btnSave').onclick = function () {
-    cfg.endpoint = cfgEndpoint.value.trim() || 'https://api.deepseek.com/v1/chat/completions';
-    cfg.key = cfgKey.value.trim();
-    cfg.model = cfgModel.value.trim() || 'deepseek-chat';
-    saveCfg(cfg);
-    closeSettings();
-    addMsg('sys', '设置已保存');
-  };
+function setBusy(b) {
+  busy = b;
+  sendBtn.disabled = b;
+  sendBtn.textContent = b ? "…" : "发送";
+}
 
-  document.getElementById('btnClear').onclick = function () {
-    history = [];
-    chatEl.innerHTML = '';
-    addMsg('sys', '对话已清空');
-  };
+async function send() {
+  const text = inputEl.value.trim();
+  if (!text || busy) return;
+  let s = current();
+  if (!s) s = newSession();
 
-  function addMsg(role, text) {
-    const div = document.createElement('div');
-    div.className = 'msg ' + (role === 'user' ? 'user' : role === 'assistant' ? 'ai' : 'sys');
-    if (role === 'assistant') {
-      div.innerHTML = renderMarkdown(text);
-    } else {
-      div.textContent = text;
-    }
-    chatEl.appendChild(div);
-    chatEl.scrollTop = chatEl.scrollHeight;
-    return div;
-  }
+  inputEl.value = ""; autoResize();
 
-  function renderMarkdown(text) {
-    let esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    esc = esc.replace(/```([\s\S]*?)```/g, function (m, code) {
-      return '<pre>' + code.replace(/^\n/, '') + '</pre>';
+  s.messages.push({ role: "user", content: text });
+  if (s.title === "新对话") s.title = text.slice(0, 20);
+  saveSessions(); renderSessions(); renderChat();
+
+  setBusy(true);
+  const bubble = addMsgEl("assistant", "");
+  bubble.classList.add("cursor");
+
+  try {
+    const resp = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + apiKey
+      },
+      body: JSON.stringify({
+        model: s.model || "deepseek-chat",
+        messages: s.messages,
+        stream: true
+      })
     });
-    esc = esc.replace(/`([^`]+)`/g, '<code>$1</code>');
-    esc = esc.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    return esc;
-  }
 
-  function setBusy(b) {
-    busy = b;
-    sendBtn.disabled = b;
-    sendBtn.textContent = b ? '…' : '发送';
-  }
-
-  async function send() {
-    const text = inputEl.value.trim();
-    if (!text || busy) return;
-
-    if (!configReady()) {
-      addMsg('sys', '请先点右上角 ⚙ 填写 API 密钥');
-      openSettings();
+    if (!resp.ok) {
+      const t = await resp.text();
+      bubble.classList.remove("cursor");
+      bubble.className = "msg sys";
+      bubble.textContent = "请求失败 HTTP " + resp.status + "：" + t.slice(0, 200);
+      setBusy(false);
       return;
     }
 
-    inputEl.value = '';
-    autoResize();
-    addMsg('user', text);
-    history.push({ role: 'user', content: text });
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buffer = "";
+    let full = "";
 
-    setBusy(true);
-    const bubble = addMsg('assistant', '思考中…');
-
-    try {
-      const resp = await fetch(cfg.endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + cfg.key
-        },
-        body: JSON.stringify({
-          model: cfg.model,
-          messages: history,
-          stream: false
-        })
-      });
-
-      if (!resp.ok) {
-        const errText = await resp.text();
-        bubble.className = 'msg sys';
-        bubble.textContent = '请求失败 HTTP ' + resp.status + '：' + errText.slice(0, 200);
-        setBusy(false);
-        return;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += dec.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const payload = trimmed.slice(5).trim();
+        if (payload === "[DONE]") continue;
+        try {
+          const obj = JSON.parse(payload);
+          const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
+          if (delta && delta.content) {
+            full += delta.content;
+            bubble.innerHTML = md(full);
+            chatEl.scrollTop = chatEl.scrollHeight;
+          }
+        } catch (e) { /* 忽略不完整分块 */ }
       }
-
-      const data = await resp.json();
-      const reply = data.choices && data.choices[0] && data.choices[0].message
-        ? data.choices[0].message.content : '(没有返回内容)';
-
-      bubble.innerHTML = renderMarkdown(reply);
-      history.push({ role: 'assistant', content: reply });
-    } catch (e) {
-      bubble.className = 'msg sys';
-      bubble.textContent = '网络错误：' + e.message + '（可能是跨域限制，换中转地址试试）';
     }
 
-    setBusy(false);
-    chatEl.scrollTop = chatEl.scrollHeight;
+    bubble.classList.remove("cursor");
+    s.messages.push({ role: "assistant", content: full });
+    saveSessions();
+  } catch (e) {
+    bubble.classList.remove("cursor");
+    bubble.className = "msg sys";
+    bubble.textContent = "网络错误：" + e.message;
   }
+  setBusy(false);
+}
 
-  function autoResize() {
-    inputEl.style.height = 'auto';
-    inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+inputEl.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    send();
   }
+});
+sendBtn.onclick = send;
+document.getElementById("newChat").onclick = () => { newSession(); };
+document.getElementById("modelSelect").onchange = function () {
+  const s = current();
+  if (s) { s.model = this.value; saveSessions(); }
+  document.getElementById("modelHint").textContent = this.value;
+};
 
-  inputEl.addEventListener('input', autoResize);
-  inputEl.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      send();
+/* ---------- 登录 ---------- */
+const loginEl = document.getElementById("login");
+const pwdEl = document.getElementById("pwd");
+const loginBtn = document.getElementById("loginBtn");
+const loginMsg = document.getElementById("loginMsg");
+
+async function doLogin() {
+  const pwd = pwdEl.value;
+  if (!pwd) { loginMsg.textContent = "请输入密码"; loginMsg.style.color = "#ffc043"; return; }
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = "验证中…";
+  loginMsg.textContent = "";
+
+  try {
+    if (ENC_KEY === "PLACEHOLDER") {
+      // 还没配置密钥：允许进入，用设置里的 key
+      apiKey = localStorage.getItem("ds_plain_key") || "";
+      if (!apiKey) {
+        loginMsg.textContent = "尚未配置 API 密钥，请输入密钥";
+        loginMsg.style.color = "#ffc043";
+        const fallback = prompt("首次使用，请输入 API 密钥（sk-...）");
+        if (!fallback) throw new Error("未提供密钥");
+        apiKey = fallback.trim();
+        localStorage.setItem("ds_plain_key", apiKey);
+      }
+    } else {
+      apiKey = await decryptKey(pwd, ENC_KEY);
+      if (!apiKey || apiKey.length < 10) throw new Error("密码错误");
     }
-  });
-  sendBtn.onclick = send;
-
-  // 首次进入提示
-  if (!configReady()) {
-    addMsg('sys', '首次使用：点右上角 ⚙ 填写 API 密钥（存在本机浏览器）');
-  } else {
-    addMsg('sys', '已就绪，输入消息开始对话');
+    sessionStorage.setItem("ds_logged", "1");
+    enterApp();
+  } catch (e) {
+    loginMsg.textContent = "密码错误，请重试";
+    loginMsg.style.color = "#f85149";
+    apiKey = null;
   }
-})();
+  loginBtn.disabled = false;
+  loginBtn.textContent = "登录";
+}
+
+function enterApp() {
+  loginEl.classList.add("hidden");
+  document.getElementById("app").classList.add("show");
+  loadSessions();
+  if (!sessions.length) newSession();
+  else { currentId = sessions[0].id; renderSessions(); renderChat(); }
+  document.getElementById("modelSelect").value = current().model || "deepseek-chat";
+}
+
+loginBtn.onclick = doLogin;
+pwdEl.addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+document.getElementById("logoutBtn").onclick = function () {
+  sessionStorage.removeItem("ds_logged");
+  apiKey = null;
+  location.reload();
+};
+
+// 会话内已登录则直接进
+if (sessionStorage.getItem("ds_logged") === "1") {
+  apiKey = localStorage.getItem("ds_plain_key") || "";
+  if (apiKey) enterApp();
+  else loginEl.classList.remove("hidden");
+}
 </script>
-
 </body>
 </html>

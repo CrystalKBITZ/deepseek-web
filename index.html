@@ -1158,6 +1158,7 @@ async function doLogin() {
       if (!apiKey || apiKey.length < 10) throw new Error("密码错误");
     }
     sessionStorage.setItem("ds_logged", "1");
+    sessionStorage.setItem("ds_api", apiKey);
     enterApp();
   } catch (e) {
     loginMsg.textContent = e.message === "账号或密码错误" ? "账号或密码错误" : "登录失败：" + e.message;
@@ -1222,6 +1223,7 @@ pwdEl.addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 document.getElementById("logoutBtn").onclick = function () {
   if (typeof pollTimer !== "undefined" && pollTimer) clearInterval(pollTimer);
   sessionStorage.removeItem("ds_logged");
+  sessionStorage.removeItem("ds_api");
   apiKey = null;
   location.reload();
 };
@@ -1235,9 +1237,15 @@ document.getElementById("logoutBtn").onclick = function () {
 })();
 
 if (sessionStorage.getItem("ds_logged") === "1") {
-  apiKey = localStorage.getItem("ds_plain_key") || "";
-  if (apiKey) enterApp();
-  else loginEl.classList.remove("hidden");
+  // 刷新恢复：用本次会话里缓存的密钥（标签页关闭即失效）
+  apiKey = sessionStorage.getItem("ds_api") || "";
+  if (apiKey && apiKey.length > 10) {
+    loginEl.classList.add("hidden");
+    enterApp();
+  } else {
+    // 缓存丢了（比如浏览器隔离），回登录页
+    loginEl.classList.remove("hidden");
+  }
 }
 </script>
 </body>

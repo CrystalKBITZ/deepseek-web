@@ -412,9 +412,6 @@
   /* 弹层 */
   .popover {
     position: fixed;
-    bottom: 168px;
-    left: 50%;
-    transform: translateX(-50%);
     width: 320px;
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -460,7 +457,7 @@
     .msg { padding: 0 18px; font-size: 15px; }
     .msg.user { margin-right: 18px; }
     #composer { padding: 10px 12px 14px; }
-    .popover { width: calc(100vw - 28px); bottom: 150px; }
+    .popover { width: calc(100vw - 24px); }
     .welcome h2 { font-size: 21px; }
   }
 </style>
@@ -1186,6 +1183,20 @@ function syncStatusBar() {
 if (statusChip) {
   statusChip.onclick = function (e) {
     e.stopPropagation();
+    const willShow = !popover.classList.contains("show");
+    if (willShow) {
+      // 精确定位到胶囊正上方
+      const rect = statusChip.getBoundingClientRect();
+      const popW = 320;
+      let left = rect.left;
+      // 防止超出右边界
+      if (left + popW > window.innerWidth - 12) {
+        left = window.innerWidth - popW - 12;
+      }
+      if (left < 12) left = 12;
+      popover.style.left = left + "px";
+      popover.style.bottom = (window.innerHeight - rect.top + 8) + "px";
+    }
     popover.classList.toggle("show");
     syncChip();
   };

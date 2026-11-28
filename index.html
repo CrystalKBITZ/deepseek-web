@@ -1123,41 +1123,41 @@ async function doLogin() {
 function enterApp() {
   loginEl.classList.add("hidden");
   document.getElementById("app").classList.add("show");
-  // 先等云端拉取，再决定显示什么（避免在干净设备上凭空造一个空会话）
-  chatEl.innerHTML = "";
-  addMsgEl("sys", "正在同步云端历史…");
+  // 本地缓存优先（瞬间可见），云端在后台拉取并合并
+  loadSessions();
+
+  if (sessions.length) {
+    currentId = sessions[0].id;
+    renderSessions();
+    renderChat();
+  } else {
+    chatEl.innerHTML = "";
+    addMsgEl("sys", "正在载入历史…");
+  }
 
   sbLoadAll().then(cloud => {
     if (cloud && cloud.length) {
-      // 云端有历史：以云端为准（换设备、本地被清空都能恢复）
-      sessions = cloud;
-      currentId = sessions[0].id;
+      // 云端有数据：合并（云端为准，本地独有的也保留）
+      const merged = cloud.slice();
+      sessions.forEach(local => {
+        if (!cloud.find(c => c.id === local.id)) {
+          merged.push(local);
+        }
+      });
+      sessions = merged;
+      if (!currentId || !sessions.find(x => x.id === currentId)) {
+        currentId = sessions[0].id;
+      }
       saveSessions();
       renderSessions();
       renderChat();
-    } else {
-      // 云端为空：回退到本地缓存
-      loadSessions();
-      if (sessions.length) {
-        currentId = sessions[0].id;
-        renderSessions();
-        renderChat();
-      } else {
-        newSession();
-      }
+    } else if (!sessions.length) {
+      newSession();
     }
     if (typeof syncChip === "function") syncChip();
     if (typeof syncStatusBar === "function") syncStatusBar();
   }).catch(() => {
-    // 云端不可达：仍允许本地使用
-    loadSessions();
-    if (sessions.length) {
-      currentId = sessions[0].id;
-      renderSessions();
-      renderChat();
-    } else {
-      newSession();
-    }
+    if (!sessions.length) newSession();
   });
   if (typeof syncChip === "function") syncChip();
   // 余额：登录后立即查一次，之后每 60 秒刷新

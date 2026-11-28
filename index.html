@@ -482,6 +482,28 @@
   .expand-btn:hover { background: var(--bg-hover); }
   #main { position: relative; }
 
+
+  .scroll-bottom {
+    position: absolute;
+    right: 28px;
+    bottom: 150px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-sub);
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-lg);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s, background .14s;
+    transform: translateY(6px);
+    z-index: 30;
+  }
+  .scroll-bottom.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .scroll-bottom:hover { background: var(--bg-hover); color: var(--text); }
+
   @media (max-width: 760px) {
     #sidebar { display: none; }
     .chat-inner { padding: 18px 14px 10px; }
@@ -560,6 +582,7 @@
       </div>
     </div>
     <div id="chat"><div class="chat-inner" id="chatInner"></div></div>
+<div class="scroll-bottom" id="scrollBottom" title="回到底部">↓</div>
     <div id="composer">
       <div class="composer-inner">
         <textarea id="input" rows="1" placeholder="给 DeepSeek 发送消息"></textarea>
@@ -880,6 +903,34 @@ function timeGroup(session) {
   if (localStorage.getItem("ds_sidebar_collapsed") === "1") {
     setCollapsed(true);
   }
+})();
+
+
+/* ---------- 回到底部 ---------- */
+(function initScrollBottom() {
+  const chat = document.getElementById("chat");
+  const btn = document.getElementById("scrollBottom");
+  if (!chat || !btn) return;
+
+  function checkPosition() {
+    const distance = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+    if (distance > 120) {
+      btn.classList.add("show");
+    } else {
+      btn.classList.remove("show");
+    }
+  }
+
+  chat.addEventListener("scroll", checkPosition);
+  btn.onclick = function () {
+    chat.scrollTo({ top: chat.scrollHeight, behavior: "smooth" });
+  };
+
+  // 内容变化时也检查
+  const observer = new MutationObserver(checkPosition);
+  observer.observe(chat, { childList: true, subtree: true });
+
+  window.__checkScrollBottom = checkPosition;
 })();
 
 const ENC_KEY = "PwFneC+M7z+O7CmR4PeE2fxv4YPLeNZE2PWRfNR4ZvvsnmmvPIGx+LKcbB6kwS+M2Ub7VFwWUicPqydaijCpTQFRIJqCU1HwNl+RR0VdNA==";   // 形如 "base64(salt|iv|密文)"

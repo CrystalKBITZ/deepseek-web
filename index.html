@@ -1123,21 +1123,39 @@ async function doLogin() {
 function enterApp() {
   loginEl.classList.add("hidden");
   document.getElementById("app").classList.add("show");
-  // 先从本地缓存快速渲染，再从云端拉取覆盖
-  loadSessions();
-  if (!sessions.length) newSession();
-  else { currentId = sessions[0].id; renderSessions(); renderChat(); }
-
-  // 云端同步
+  // 先等云端拉取，再决定显示什么（避免在干净设备上凭空造一个空会话）
+  chatEl.innerHTML = "";
   addMsgEl("sys", "正在同步云端历史…");
+
   sbLoadAll().then(cloud => {
     if (cloud && cloud.length) {
+      // 云端有历史：以云端为准（换设备、本地被清空都能恢复）
       sessions = cloud;
       currentId = sessions[0].id;
       saveSessions();
       renderSessions();
       renderChat();
-    } else if (!sessions.length) {
+    } else {
+      // 云端为空：回退到本地缓存
+      loadSessions();
+      if (sessions.length) {
+        currentId = sessions[0].id;
+        renderSessions();
+        renderChat();
+      } else {
+        newSession();
+      }
+    }
+    if (typeof syncChip === "function") syncChip();
+    if (typeof syncStatusBar === "function") syncStatusBar();
+  }).catch(() => {
+    // 云端不可达：仍允许本地使用
+    loadSessions();
+    if (sessions.length) {
+      currentId = sessions[0].id;
+      renderSessions();
+      renderChat();
+    } else {
       newSession();
     }
   });

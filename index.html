@@ -550,6 +550,44 @@
     .login-card, #app.show, .welcome, .msg, #sidebar, #login.leaving { animation: none !important; }
   }
 
+
+  .history-pop {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%) translateY(6px);
+    bottom: 150px;
+    width: 380px;
+    max-height: 300px;
+    overflow-y: auto;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    padding: 8px;
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .16s, transform .16s;
+  }
+  .history-pop.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .hist-item {
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text-sub);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background .12s, color .12s;
+  }
+  .hist-item:hover { background: var(--bg-hover); color: var(--text); }
+  .hist-empty { padding: 14px; text-align: center; font-size: 12.5px; color: var(--text-muted); }
+
   @media (max-width: 760px) {
     #sidebar { display: none; }
     .chat-inner { padding: 18px 14px 10px; }
@@ -629,6 +667,7 @@
     </div>
     <div id="chat"><div class="chat-inner" id="chatInner"></div></div>
 <div class="scroll-bottom" id="scrollBottom" title="回到底部">↓</div>
+    <div class="history-pop" id="historyPop"></div>
     <div id="composer">
       <div class="composer-inner">
         <textarea id="input" rows="1" placeholder="给 DeepSeek 发送消息"></textarea>
@@ -803,7 +842,7 @@ async function requestReply(s) {
             if (full === "") bubble.innerHTML = "";
             full += delta.content;
             bubble.innerHTML = md(full);
-            chatEl.scrollTop = chatEl.scrollHeight;
+            chatScroll.scrollTop = chatScroll.scrollHeight;
           }
         } catch (e) {
         }
@@ -979,6 +1018,74 @@ function timeGroup(session) {
   window.__checkScrollBottom = checkPosition;
 })();
 
+
+/* ---------- 输入历史浮层 ---------- */
+(function initHistory() {
+  const pop = document.getElementById("historyPop");
+  const input = document.getElementById("input");
+  if (!pop || !input) return;
+
+  const KEY = "ds_input_history";
+  const MAX = 20;
+
+  function loadHistory() {
+    try { return JSON.parse(localStorage.getItem(KEY) || "[]"); }
+    catch (e) { return []; }
+  }
+
+  function addHistory(text) {
+    text = text.trim();
+    if (!text) return;
+    let list = loadHistory().filter(x => x !== text);
+    list.unshift(text);
+    if (list.length > MAX) list = list.slice(0, MAX);
+    localStorage.setItem(KEY, JSON.stringify(list));
+  }
+
+  function renderHistory() {
+    const list = loadHistory();
+    pop.innerHTML = "";
+    if (!list.length) {
+      pop.innerHTML = '<div class="hist-empty">还没有历史提问</div>';
+      return;
+    }
+    list.slice(0, 10).forEach(function (text) {
+      const d = document.createElement("div");
+      d.className = "hist-item";
+      d.textContent = text;
+      d.onclick = function (e) {
+        e.stopPropagation();
+        input.value = text;
+        autoResize();
+        input.focus();
+        hide();
+      };
+      pop.appendChild(d);
+    });
+  }
+
+  function show() { renderHistory(); pop.classList.add("show"); }
+  function hide() { pop.classList.remove("show"); }
+
+  input.addEventListener("focus", function () {
+    if (!input.value.trim()) show();
+  });
+  input.addEventListener("blur", function () {
+    setTimeout(hide, 160);
+  });
+  input.addEventListener("input", function () {
+    if (input.value.trim()) hide();
+    else show();
+  });
+
+  document.addEventListener("click", function (e) {
+    if (!pop.contains(e.target) && e.target !== input) hide();
+  });
+
+  // 暴露给 send() 用
+  window.__addInputHistory = addHistory;
+})();
+
 const ENC_KEY = "PwFneC+M7z+O7CmR4PeE2fxv4YPLeNZE2PWRfNR4ZvvsnmmvPIGx+LKcbB6kwS+M2Ub7VFwWUicPqydaijCpTQFRIJqCU1HwNl+RR0VdNA==";   // 形如 "base64(salt|iv|密文)"
 const ADMIN_USER = "xiao";
 const ADMIN_PWD_SHA256 = "1e3e4fee125e5a470424a250093a9d743964b05c26ab8efdb59569f44a2ce573";
@@ -1057,6 +1164,7 @@ function current() {
 /* ---------- 渲染 ---------- */
 const sessionsEl = document.getElementById("sessions");
 const chatEl = document.getElementById("chatInner");
+const chatScroll = document.getElementById("chat");
 
 function renderSessions() {
   sessionsEl.innerHTML = "";
@@ -1115,7 +1223,7 @@ function addMsgEl(role, text) {
   if (role === "assistant") div.innerHTML = md(text);
   else div.textContent = text;
   chatEl.appendChild(div);
-  chatEl.scrollTop = chatEl.scrollHeight;
+  chatScroll.scrollTop = chatScroll.scrollHeight;
   return div;
 }
 
@@ -1157,6 +1265,7 @@ async function send() {
   s.messages.push({ role: "user", content: text });
   if (s.title === "新对话") s.title = text.slice(0, 20);
   s.pending = true;
+  if (typeof window.__addInputHistory === "function") window.__addInputHistory(text);
   saveSessions();
   sbSave(s);
   renderSessions(); renderChat();
@@ -1214,7 +1323,7 @@ async function send() {
             if (full === "") bubble.innerHTML = "";
             full += delta.content;
             bubble.innerHTML = md(full);
-            chatEl.scrollTop = chatEl.scrollHeight;
+            chatScroll.scrollTop = chatScroll.scrollHeight;
           }
         } catch (e) { /* 忽略不完整分块 */ }
       }

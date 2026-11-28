@@ -608,6 +608,54 @@ async function sbDelete(id) {
   }
 }
 
+
+/* ---------- 跨设备实时同步（轮询，5 秒一次） ---------- */
+let pollTimer = null;
+let lastCloudSig = "";
+
+function cloudSignature(list) {
+  // 用「会话数 + 每条消息数 + 最后更新时间」生成签名，判断是否有变化
+  return list.map(x => x.id + ":" + (x.messages ? x.messages.length : 0) + ":" + (x.title || ""))
+             .join("|");
+}
+
+async function pollSync() {
+  // 页面不可见或正在发送时不打扰
+  if (document.hidden || busy) return;
+
+  const cloud = await sbLoadAll();
+  if (!cloud || !cloud.length) return;
+
+  const sig = cloudSignature(cloud);
+  if (sig === lastCloudSig) return;   // 没变化
+  lastCloudSig = sig;
+
+  // 合并：云端为准，但保留本地独有的
+  const merged = cloud.slice();
+  sessions.forEach(local => {
+    if (!cloud.find(c => c.id === local.id)) merged.push(local);
+  });
+
+  const before = JSON.stringify(sessions.map(x => x.id + x.messages.length));
+  sessions = merged;
+  const after = JSON.stringify(sessions.map(x => x.id + x.messages.length));
+
+  if (before === after) return;   // 界面无需更新
+
+  // 保持当前选中的会话
+  if (!currentId || !sessions.find(x => x.id === currentId)) {
+    currentId = sessions[0].id;
+  }
+  saveSessions();
+  renderSessions();
+  renderChat();
+}
+
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollSync, 5000);
+}
+
 const ENC_KEY = "PwFneC+M7z+O7CmR4PeE2fxv4YPLeNZE2PWRfNR4ZvvsnmmvPIGx+LKcbB6kwS+M2Ub7VFwWUicPqydaijCpTQFRIJqCU1HwNl+RR0VdNA==";   // 形如 "base64(salt|iv|密文)"
 const ADMIN_USER = "xiao";
 const ADMIN_PWD_SHA256 = "1e3e4fee125e5a470424a250093a9d743964b05c26ab8efdb59569f44a2ce573";
@@ -1159,6 +1207,7 @@ function enterApp() {
   }).catch(() => {
     if (!sessions.length) newSession();
   });
+  if (typeof startPolling === "function") startPolling();
   if (typeof syncChip === "function") syncChip();
   // 余额：登录后立即查一次，之后每 60 秒刷新
   if (typeof refreshBalance === "function") {
@@ -1171,6 +1220,7 @@ function enterApp() {
 loginBtn.onclick = doLogin;
 pwdEl.addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
 document.getElementById("logoutBtn").onclick = function () {
+  if (typeof pollTimer !== "undefined" && pollTimer) clearInterval(pollTimer);
   sessionStorage.removeItem("ds_logged");
   apiKey = null;
   location.reload();

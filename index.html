@@ -504,6 +504,52 @@
   .scroll-bottom.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
   .scroll-bottom:hover { background: var(--bg-hover); color: var(--text); }
 
+
+  /* ========== 入场 / 切换动画 ========== */
+  @keyframes cardIn {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes loginOut {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(1.06); }
+  }
+  @keyframes appIn {
+    from { opacity: 0; transform: scale(0.975); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.985); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .login-card {
+    animation: cardIn .5s cubic-bezier(.22,.9,.3,1) both;
+  }
+  #login.leaving {
+    animation: loginOut .32s cubic-bezier(.4,0,.9,.4) forwards;
+    pointer-events: none;
+  }
+  #app.show {
+    animation: appIn .42s cubic-bezier(.22,.9,.3,1) both;
+  }
+  .welcome {
+    animation: fadeUp .45s cubic-bezier(.22,.9,.3,1) both;
+  }
+  .msg {
+    animation: msgIn .3s cubic-bezier(.22,.9,.3,1) both;
+  }
+  #sidebar {
+    animation: appIn .4s cubic-bezier(.22,.9,.3,1) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .login-card, #app.show, .welcome, .msg, #sidebar, #login.leaving { animation: none !important; }
+  }
+
   @media (max-width: 760px) {
     #sidebar { display: none; }
     .chat-inner { padding: 18px 14px 10px; }
@@ -1480,8 +1526,15 @@ async function doLogin() {
 }
 
 function enterApp() {
-  loginEl.classList.add("hidden");
-  document.getElementById("app").classList.add("show");
+  // 播放退出动画后再切换
+  loginEl.classList.add("leaving");
+  const appEl = document.getElementById("app");
+  appEl.classList.add("show");
+
+  setTimeout(function () {
+    loginEl.classList.remove("leaving");
+    loginEl.classList.add("hidden");
+  }, 320);
   // 本地缓存优先（瞬间可见），云端在后台拉取并合并
   loadSessions();
 

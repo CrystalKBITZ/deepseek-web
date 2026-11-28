@@ -609,6 +609,112 @@ async function sbDelete(id) {
 }
 
 
+
+/* ---------- 待回复会话自动补答 ---------- */
+/** 检查会话里是否有「用户发了但 AI 没回」的消息，有就自动续答。 */
+async function resumePending() {
+  const s = current();
+  if (!s || busy) return false;
+  if (!s.messages || !s.messages.length) return false;
+
+  const last = s.messages[s.messages.length - 1];
+  // 最后一条是用户消息 → 说明上次没收到回复
+  if (last.role !== "user") return false;
+
+  // 防止重复触发
+  if (resuming) return false;
+  resuming = true;
+  try {
+    addMsgEl("sys", "检测到未完成的提问，正在重新请求…");
+    await requestReply(s);
+  } finally {
+    resuming = false;
+  }
+  return true;
+}
+
+let resuming = false;
+
+/** 只负责请求 AI 回复并写入（复用 send 的核心逻辑）。 */
+async function requestReply(s) {
+  setBusy(true);
+  const bubble = addMsgEl("assistant", "");
+  bubble.classList.add("cursor");
+
+  try {
+    const resp = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + apiKey
+      },
+      body: JSON.stringify({
+        model: s.model || "deepseek-flash",
+        messages: s.messages,
+        stream: true,
+        effort: effortLevel
+      })
+    });
+
+    if (!resp.ok) {
+      const t = await resp.text();
+      bubble.classList.remove("cursor");
+      bubble.className = "msg sys";
+      bubble.textContent = "请求失败 HTTP " + resp.status + "：" + t.slice(0, 200);
+      s.pending = false;
+      saveSessions();
+      sbSave(s);
+      setBusy(false);
+      return;
+    }
+
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buffer = "";
+    let full = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += dec.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const payload = trimmed.slice(5).trim();
+        if (payload === "[DONE]") continue;
+        try {
+          const obj = JSON.parse(payload);
+          const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
+          if (delta && delta.content) {
+            full += delta.content;
+            bubble.innerHTML = md(full);
+            chatEl.scrollTop = chatEl.scrollHeight;
+          }
+        } catch (e) {
+        }
+      }
+    }
+
+    bubble.classList.remove("cursor");
+    if (full) {
+      s.messages.push({ role: "assistant", content: full });
+      s.pending = false;
+      saveSessions();
+      sbSave(s);
+    } else {
+      bubble.className = "msg sys";
+      bubble.textContent = "没有收到回复内容，请重试";
+    }
+  } catch (e) {
+    bubble.classList.remove("cursor");
+    bubble.className = "msg sys";
+    bubble.textContent = "网络错误：" + e.message;
+  }
+  setBusy(false);
+}
+
 /* ---------- 跨设备实时同步（轮询，5 秒一次） ---------- */
 let pollTimer = null;
 let lastCloudSig = "";
@@ -829,6 +935,7 @@ async function send() {
 
   s.messages.push({ role: "user", content: text });
   if (s.title === "新对话") s.title = text.slice(0, 20);
+  s.pending = true;
   saveSessions();
   sbSave(s);
   renderSessions(); renderChat();
@@ -857,6 +964,9 @@ async function send() {
       bubble.classList.remove("cursor");
       bubble.className = "msg sys";
       bubble.textContent = "请求失败 HTTP " + resp.status + "：" + t.slice(0, 200);
+      s.pending = false;
+      saveSessions();
+      sbSave(s);
       setBusy(false);
       return;
     }
@@ -891,12 +1001,16 @@ async function send() {
 
     bubble.classList.remove("cursor");
     s.messages.push({ role: "assistant", content: full });
+    s.pending = false;
     saveSessions();
     sbSave(s);
   } catch (e) {
     bubble.classList.remove("cursor");
     bubble.className = "msg sys";
     bubble.textContent = "网络错误：" + e.message;
+    s.pending = false;
+    saveSessions();
+    sbSave(s);
   }
   setBusy(false);
 }
@@ -1218,6 +1332,8 @@ function enterApp() {
     if (!sessions.length) newSession();
   });
   if (typeof startPolling === "function") startPolling();
+  // 登录后自动补答未完成的问题
+  setTimeout(() => { if (typeof resumePending === "function") resumePending(); }, 1500);
   if (typeof syncChip === "function") syncChip();
   // 余额：登录后立即查一次，之后每 60 秒刷新
   if (typeof refreshBalance === "function") {

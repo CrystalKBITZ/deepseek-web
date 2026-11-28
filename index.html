@@ -41,18 +41,21 @@
   }
   .login-card h1 { font-size: 17px; margin-bottom: 6px; }
   .login-card p { font-size: 12px; color: #8b949e; margin-bottom: 20px; }
-  #pwd {
+  .login-input {
+    display: block;
     width: 100%;
+    height: 44px;
+    box-sizing: border-box;
     background: #0d1117;
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 10px;
     color: #e6edf3;
     font-size: 14px;
-    padding: 11px 13px;
+    padding: 0 13px;
     outline: none;
     margin-bottom: 12px;
   }
-  #pwd:focus { border-color: #1f6feb; }
+  .login-input:focus { border-color: #1f6feb; }
   #loginBtn {
     width: 100%;
     background: #1f6feb; color: #fff; border: none;
@@ -240,8 +243,8 @@
     <div class="login-logo">DS</div>
     <h1>管理员登录</h1>
     <p>请输入账号和密码</p>
-    <input id="user" type="text" placeholder="账号" autocomplete="username" style="margin-bottom:10px">
-    <input id="pwd" type="password" placeholder="密码" autocomplete="current-password">
+    <input id="user" class="login-input" type="text" placeholder="账号" autocomplete="username">
+    <input id="pwd" class="login-input" type="password" placeholder="密码" autocomplete="current-password">
     <button id="loginBtn">登录</button>
     <div id="loginMsg"></div>
   </div>
@@ -270,6 +273,12 @@
         <option value="deepseek-flash">V4.1 Flash</option>
         <option value="deepseek-v4-pro">V4 Pro</option>
       </select>
+      <div style="display:flex;align-items:center;gap:7px">
+        <span style="font-size:11.5px;color:#8b949e">温度</span>
+        <input id="tempRange" type="range" min="0" max="2" step="0.1" value="0.7"
+               style="width:80px;accent-color:#1f6feb">
+        <span id="tempVal" style="font-size:11.5px;color:#8b949e;min-width:24px">0.7</span>
+      </div>
       <div style="flex:1"></div>
       <span style="font-size:11.5px;color:#6e7681">已登录</span>
     </div>
@@ -331,6 +340,7 @@ let sessions = [];
 let currentId = null;
 let apiKey = null;
 let busy = false;
+let temperature = parseFloat(localStorage.getItem("ds_temp") || "0.7");
 
 function loadSessions() {
   try { sessions = JSON.parse(localStorage.getItem(LS_SESSIONS) || "[]"); }
@@ -455,7 +465,8 @@ async function send() {
       body: JSON.stringify({
         model: s.model || "deepseek-flash",
         messages: s.messages,
-        stream: true
+        stream: true,
+        temperature: temperature
       })
     });
 
@@ -514,6 +525,16 @@ inputEl.addEventListener("keydown", e => {
   }
 });
 sendBtn.onclick = send;
+const tempRange = document.getElementById("tempRange");
+const tempVal = document.getElementById("tempVal");
+tempRange.value = temperature;
+tempVal.textContent = temperature.toFixed(1);
+tempRange.oninput = function () {
+  temperature = parseFloat(this.value);
+  tempVal.textContent = temperature.toFixed(1);
+  localStorage.setItem("ds_temp", String(temperature));
+};
+
 document.getElementById("newChat").onclick = () => { newSession(); };
 document.getElementById("modelSelect").onchange = function () {
   const s = current();

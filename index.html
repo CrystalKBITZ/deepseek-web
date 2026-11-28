@@ -239,7 +239,8 @@
   <div class="login-card">
     <div class="login-logo">DS</div>
     <h1>管理员登录</h1>
-    <p>请输入管理员密码</p>
+    <p>请输入账号和密码</p>
+    <input id="user" type="text" placeholder="账号" autocomplete="username" style="margin-bottom:10px">
     <input id="pwd" type="password" placeholder="密码" autocomplete="current-password">
     <button id="loginBtn">登录</button>
     <div id="loginMsg"></div>
@@ -285,6 +286,8 @@
    加密配置 —— 部署前由本地工具生成，替换下面的 ENC_KEY
    ============================================================ */
 const ENC_KEY = "PLACEHOLDER";   // 形如 "base64(salt|iv|密文)"
+const ADMIN_USER = "xiao";
+const ADMIN_PWD_SHA256 = "1e3e4fee125e5a470424a250093a9d743964b05c26ab8efdb59569f44a2ce573";
 const API_ENDPOINT = "https://api.deepseek.com/v1/chat/completions";
 
 /* ---------- 工具：base64 / 加解密 ---------- */
@@ -524,8 +527,15 @@ const pwdEl = document.getElementById("pwd");
 const loginBtn = document.getElementById("loginBtn");
 const loginMsg = document.getElementById("loginMsg");
 
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function doLogin() {
+  const user = document.getElementById("user").value.trim();
   const pwd = pwdEl.value;
+  if (!user) { loginMsg.textContent = "请输入账号"; loginMsg.style.color = "#ffc043"; return; }
   if (!pwd) { loginMsg.textContent = "请输入密码"; loginMsg.style.color = "#ffc043"; return; }
 
   loginBtn.disabled = true;
@@ -533,6 +543,12 @@ async function doLogin() {
   loginMsg.textContent = "";
 
   try {
+    // 账号密码校验
+    const pwdHash = await sha256Hex(pwd);
+    if (user !== ADMIN_USER || pwdHash !== ADMIN_PWD_SHA256) {
+      throw new Error("账号或密码错误");
+    }
+
     if (ENC_KEY === "PLACEHOLDER") {
       // 还没配置密钥：允许进入，用设置里的 key
       apiKey = localStorage.getItem("ds_plain_key") || "";
@@ -551,7 +567,7 @@ async function doLogin() {
     sessionStorage.setItem("ds_logged", "1");
     enterApp();
   } catch (e) {
-    loginMsg.textContent = "密码错误，请重试";
+    loginMsg.textContent = e.message === "账号或密码错误" ? "账号或密码错误" : "登录失败：" + e.message;
     loginMsg.style.color = "#f85149";
     apiKey = null;
   }

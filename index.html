@@ -421,6 +421,24 @@
   .up-btn:hover { filter: brightness(1.12); }
   .up-btn:disabled { background: #262932; color: #5f6470; cursor: not-allowed; }
 
+
+  .balance-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.075);
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 12px;
+    color: #b8bcc6;
+    cursor: pointer;
+    user-select: none;
+    transition: background .14s;
+  }
+  .balance-chip:hover { background: rgba(255,255,255,0.08); }
+  .bal-label { color: #5f6470; font-size: 11px; }
+  .bal-value { color: #4ade80; font-weight: 600; font-family: Consolas, monospace; font-size: 12.5px; }
+  .bal-spent { color: #f0a35e; font-size: 10.5px; font-family: Consolas, monospace; }
+
   @media (max-width: 760px) {
     .popover { width: calc(100vw - 28px); bottom: 96px; left: 14px; transform: none; }
   }
@@ -509,6 +527,11 @@
           <span class="st-caret">^</span>
         </div>
         <div style="flex:1"></div>
+        <div class="balance-chip" id="balanceChip" title="点击刷新余额">
+          <span class="bal-label">余额</span>
+          <span class="bal-value" id="balValue">—</span>
+          <span class="bal-spent" id="balSpent"></span>
+        </div>
         <button class="mic-btn" id="micBtn" title="语音输入">🎤</button>
         <button class="up-btn" id="upBtn" title="发送">↑</button>
       </div>
@@ -903,6 +926,67 @@ if (micBtn) {
   }
 }
 
+
+/* ---------- 余额查询 ---------- */
+const BALANCE_API = "https://api.deepseek.com/user/balance";
+const balValue = document.getElementById("balValue");
+const balSpent = document.getElementById("balSpent");
+const balanceChip = document.getElementById("balanceChip");
+
+let sessionStartBalance = null;
+let lastBalance = null;
+let balanceTimer = null;
+
+async function fetchBalance() {
+  if (!apiKey) return null;
+  try {
+    const r = await fetch(BALANCE_API, {
+      headers: { "Authorization": "Bearer " + apiKey }
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d.balance_infos || !d.balance_infos.length) return null;
+    const info = d.balance_infos.find(x => x.currency === "CNY") || d.balance_infos[0];
+    return parseFloat(info.total_balance);
+  } catch (e) {
+    return null;
+  }
+}
+
+function renderBalance(bal) {
+  if (bal === null || isNaN(bal)) {
+    if (balValue) balValue.textContent = "—";
+    return;
+  }
+  if (balValue) balValue.textContent = "¥" + bal.toFixed(2);
+  if (balSpent) {
+    if (sessionStartBalance !== null && sessionStartBalance > bal) {
+      const used = sessionStartBalance - bal;
+      balSpent.textContent = "本次 -¥" + used.toFixed(3);
+    } else {
+      balSpent.textContent = "";
+    }
+  }
+}
+
+async function refreshBalance(init) {
+  const bal = await fetchBalance();
+  if (bal !== null) {
+    if (init || sessionStartBalance === null) {
+      sessionStartBalance = bal;
+    }
+    lastBalance = bal;
+    renderBalance(bal);
+  }
+}
+
+if (balanceChip) {
+  balanceChip.onclick = function (e) {
+    e.stopPropagation();
+    refreshBalance(false);
+  };
+}
+
 document.getElementById("newChat").onclick = () => { newSession(); };
 
 /* ---------- 登录 ---------- */
@@ -966,6 +1050,12 @@ function enterApp() {
   if (!sessions.length) newSession();
   else { currentId = sessions[0].id; renderSessions(); renderChat(); }
   if (typeof syncChip === "function") syncChip();
+  // 余额：登录后立即查一次，之后每 60 秒刷新
+  if (typeof refreshBalance === "function") {
+    refreshBalance(true);
+    if (balanceTimer) clearInterval(balanceTimer);
+    balanceTimer = setInterval(() => refreshBalance(false), 60000);
+  }
 }
 
 loginBtn.onclick = doLogin;

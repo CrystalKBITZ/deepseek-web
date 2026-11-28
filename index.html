@@ -366,6 +366,59 @@
   .pop-opt.active { background: rgba(77,107,254,0.16); color: #93a7ff; }
   .pop-divider { height: 1px; background: rgba(255,255,255,0.06); margin: 4px 10px; }
 
+
+  .status-bar {
+    max-width: 800px;
+    margin: 8px auto 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 6px;
+  }
+  .status-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(255,255,255,0.045);
+    border: 1px solid rgba(255,255,255,0.075);
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 12px;
+    color: #b8bcc6;
+    cursor: pointer;
+    user-select: none;
+    transition: background .14s, border-color .14s;
+  }
+  .status-chip:hover { background: rgba(255,255,255,0.08); border-color: rgba(77,107,254,0.4); }
+  .st-badge {
+    background: rgba(77,107,254,0.22); color: #93a7ff;
+    font-size: 10px; font-weight: 600;
+    padding: 2px 6px; border-radius: 5px;
+  }
+  .st-effort {
+    background: rgba(255,255,255,0.07); color: #9096a2;
+    font-size: 10px; padding: 2px 6px; border-radius: 5px;
+  }
+  .st-caret { color: #5f6470; font-size: 9px; }
+  .mic-btn, .up-btn {
+    width: 34px; height: 34px; border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.075);
+    background: rgba(255,255,255,0.045);
+    color: #9096a2; font-size: 14px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background .14s, color .14s;
+  }
+  .mic-btn:hover, .up-btn:hover { background: rgba(255,255,255,0.09); color: #e8e8ea; }
+  .mic-btn.recording {
+    background: rgba(242,109,109,0.18);
+    border-color: rgba(242,109,109,0.5);
+    color: #f26d6d;
+    animation: micPulse 1.2s infinite;
+  }
+  @keyframes micPulse { 50% { opacity: .55; } }
+  .up-btn {
+    background: linear-gradient(135deg, #4d6bfe, #6d5cf6);
+    border: none; color: #fff; font-size: 17px; font-weight: 600;
+  }
+  .up-btn:hover { filter: brightness(1.12); }
+  .up-btn:disabled { background: #262932; color: #5f6470; cursor: not-allowed; }
+
   @media (max-width: 760px) {
     .popover { width: calc(100vw - 28px); left: 14px; top: 52px; }
   }
@@ -443,6 +496,7 @@
           <span class="pop-arrow">›</span>
         </div>
         <div class="pop-sub" id="effortList">
+          <div class="pop-opt" data-effort="off">Off</div>
           <div class="pop-opt active" data-effort="low">Low</div>
           <div class="pop-opt" data-effort="high">High</div>
           <div class="pop-opt" data-effort="max">Max</div>
@@ -454,6 +508,17 @@
       <div class="composer-inner">
         <textarea id="input" rows="1" placeholder="发送消息…"></textarea>
         <button id="send">发送</button>
+      </div>
+      <div class="status-bar">
+        <div class="status-chip" id="statusChip">
+          <span id="stModel">DeepSeek-V4.1-Flash</span>
+          <span class="st-badge" id="stCtx">1017</span>
+          <span class="st-effort" id="stEffort">Low</span>
+          <span class="st-caret">^</span>
+        </div>
+        <div style="flex:1"></div>
+        <button class="mic-btn" id="micBtn" title="语音输入">🎤</button>
+        <button class="up-btn" id="upBtn" title="发送">↑</button>
       </div>
     </div>
   </div>
@@ -605,6 +670,7 @@ function setBusy(b) {
   busy = b;
   sendBtn.disabled = b;
   sendBtn.textContent = b ? "…" : "发送";
+  if (typeof syncStatusBar === "function") syncStatusBar();
 }
 
 async function send() {
@@ -728,6 +794,7 @@ function syncChip() {
   effortList.querySelectorAll(".pop-opt").forEach(el => {
     el.classList.toggle("active", el.dataset.effort === effortLevel);
   });
+  if (typeof syncStatusBar === "function") syncStatusBar();
 }
 
 document.getElementById("modelChip").onclick = function (e) {
@@ -770,6 +837,83 @@ document.addEventListener("click", function () {
   popover.classList.remove("show");
 });
 popover.addEventListener("click", e => e.stopPropagation());
+
+
+/* ---------- 底部状态栏 ---------- */
+const statusChip = document.getElementById("statusChip");
+const stModel = document.getElementById("stModel");
+const stCtx = document.getElementById("stCtx");
+const stEffort = document.getElementById("stEffort");
+const upBtn = document.getElementById("upBtn");
+const micBtn = document.getElementById("micBtn");
+
+function syncStatusBar() {
+  const s = current();
+  const model = (s && s.model) || "deepseek-flash";
+  const meta = MODEL_META[model] || MODEL_META["deepseek-flash"];
+  if (stModel) stModel.textContent = meta.name;
+  if (stCtx) stCtx.textContent = meta.ctx;
+  if (stEffort) stEffort.textContent = effortLevel.charAt(0).toUpperCase() + effortLevel.slice(1);
+  if (upBtn) upBtn.disabled = busy;
+}
+
+if (statusChip) {
+  statusChip.onclick = function (e) {
+    e.stopPropagation();
+    popover.classList.toggle("show");
+    syncChip();
+  };
+}
+
+if (upBtn) {
+  upBtn.onclick = function () { send(); };
+}
+
+/* ---------- 语音输入 ---------- */
+let recognition = null;
+let recording = false;
+
+if (micBtn) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    micBtn.onclick = function () { alert("当前浏览器不支持语音输入，请用 Chrome 或 Edge"); };
+  } else {
+    micBtn.onclick = function () {
+      if (recording) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SR();
+      recognition.lang = "zh-CN";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      const baseText = inputEl.value;
+
+      recognition.onstart = function () {
+        recording = true;
+        micBtn.classList.add("recording");
+      };
+      recognition.onresult = function (ev) {
+        let text = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          text += ev.results[i][0].transcript;
+        }
+        inputEl.value = baseText + text;
+        autoResize();
+      };
+      recognition.onerror = function () {
+        recording = false;
+        micBtn.classList.remove("recording");
+      };
+      recognition.onend = function () {
+        recording = false;
+        micBtn.classList.remove("recording");
+      };
+      recognition.start();
+    };
+  }
+}
 
 document.getElementById("newChat").onclick = () => { newSession(); };
 

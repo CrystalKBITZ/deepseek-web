@@ -982,8 +982,10 @@ inputEl.addEventListener("input", autoResize);
 
 function setBusy(b) {
   busy = b;
-  sendBtn.disabled = b;
-  sendBtn.textContent = b ? "…" : "发送";
+  if (sendBtn) {
+    sendBtn.disabled = b;
+    sendBtn.textContent = b ? "…" : "发送";
+  }
   if (typeof syncStatusBar === "function") syncStatusBar();
 }
 
@@ -1083,7 +1085,7 @@ inputEl.addEventListener("keydown", e => {
     send();
   }
 });
-sendBtn.onclick = send;
+if (sendBtn) sendBtn.onclick = send;
 
 
 /* ---------- 模型与推理等级 ---------- */

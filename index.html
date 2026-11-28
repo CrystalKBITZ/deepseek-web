@@ -42,6 +42,7 @@
     box-shadow: 0 24px 60px rgba(0,0,0,0.55);
   }
   .login-logo {
+    overflow: hidden;
     width: 60px; height: 60px; border-radius: 17px;
     background: linear-gradient(140deg, #4d6bfe, #8b5cf6);
     display: flex; align-items: center; justify-content: center;
@@ -100,6 +101,7 @@
   }
   .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
   .brand-logo {
+    overflow: hidden;
     width: 28px; height: 28px; border-radius: 8px;
     background: linear-gradient(140deg, #4d6bfe, #8b5cf6);
     display: flex; align-items: center; justify-content: center;
@@ -359,7 +361,7 @@
 /* ============================================================
    加密配置 —— 部署前由本地工具生成，替换下面的 ENC_KEY
    ============================================================ */
-const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" >   <defs>     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">       <stop offset="0%" stop-color="#4d6bfe"/>       <stop offset="100%" stop-color="#8b5cf6"/>     </linearGradient>     <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">       <stop offset="0%" stop-color="#4d6bfe"/>       <stop offset="100%" stop-color="#8b5cf6"/>     </linearGradient>   </defs>    <!-- 圆角底板 -->   <rect  rx="15" fill="url(#bg)"/>    <!-- 对话气泡（带小尾巴） -->   <path d="M17 17            h30            a7 7 0 0 1 7 7            v15            a7 7 0 0 1 -7 7            h-15            l-9 8            v-8            h-6            a7 7 0 0 1 -7 -7            v-15            a7 7 0 0 1 7 -7            z"         fill="#ffffff" fill-opacity="0.96"/>    <!-- 第一道浪 -->   <path d="M21 29            q3.5 -4.5 7 0            t7 0            t7 0            t7 0"         stroke="url(#wave)" stroke-width="3"         fill="none" stroke-linecap="round" stroke-linejoin="round"/>    <!-- 第二道浪（浅） -->   <path d="M21 38            q3.5 -4.5 7 0            t7 0            t7 0            t7 0"         stroke="url(#wave)" stroke-width="3"         fill="none" stroke-linecap="round" stroke-linejoin="round"         opacity="0.45"/> </svg> ';
+const LOGO_SVG = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="width:62%;height:62%"><path d="M17 17 h30 a7 7 0 0 1 7 7 v15 a7 7 0 0 1 -7 7 h-15 l-9 8 v-8 h-6 a7 7 0 0 1 -7 -7 v-15 a7 7 0 0 1 7 -7 z" fill="#fff" fill-opacity="0.97"/><path d="M21 29 q3.5 -4.5 7 0 t7 0 t7 0 t7 0" stroke="#5b73ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 38 q3.5 -4.5 7 0 t7 0 t7 0 t7 0" stroke="#5b73ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/></svg>';
 const ENC_KEY = "PwFneC+M7z+O7CmR4PeE2fxv4YPLeNZE2PWRfNR4ZvvsnmmvPIGx+LKcbB6kwS+M2Ub7VFwWUicPqydaijCpTQFRIJqCU1HwNl+RR0VdNA==";   // 形如 "base64(salt|iv|密文)"
 const ADMIN_USER = "xiao";
 const ADMIN_PWD_SHA256 = "1e3e4fee125e5a470424a250093a9d743964b05c26ab8efdb59569f44a2ce573";

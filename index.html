@@ -732,6 +732,27 @@
 
 
 
+
+/* 强制把对话导航贴到视口最右侧 */
+function placeMsgIndex() {
+  const el = document.getElementById("msgIndex");
+  if (!el) return;
+  el.style.position = "fixed";
+  el.style.right = "6px";
+  el.style.left = "auto";
+  el.style.top = "50%";
+  el.style.transform = "translateY(-50%)";
+  el.style.zIndex = "70";
+  el.style.pointerEvents = "auto";
+}
+placeMsgIndex();
+window.addEventListener("load", placeMsgIndex);
+document.addEventListener("DOMContentLoaded", function () {
+  setTimeout(placeMsgIndex, 100);
+  setTimeout(placeMsgIndex, 800);
+});
+window.addEventListener("resize", placeMsgIndex);
+
 /* ---------- 对话导航：JS 控制展开（避免 hover 抖动） ---------- */
 (function () {
   const box = document.getElementById("msgIndex");

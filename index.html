@@ -778,7 +778,7 @@
   margin-left: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 9px;
   padding: 6px 0;
   overflow: hidden;
   border-radius: 8px;
@@ -788,10 +788,15 @@
 .msg-index.open .msg-index-inner {
   width: 250px;
   padding: 8px;
-  background: var(--bg-card);
+  background: rgba(255,255,255,.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 8px 28px rgba(0,0,0,.10);
   overflow-y: auto;
+}
+[data-theme="dark"] .msg-index.open .msg-index-inner {
+  background: rgba(32,34,40,.88);
 }
 .msg-index-item {
   display: block;

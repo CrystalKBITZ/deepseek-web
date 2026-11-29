@@ -4173,11 +4173,22 @@ function sanitizeText(t) {
 function repairFences(t) {
   if (!t) return t;
   var prev;
-  var re = /\n`{3}[ \t]*\n`{3}([^\n]*)\n/g;
+
+  // A) 空围栏 + 紧随其后的 lang:file 行  → 合并成正确的代码块开头
+  var reA = new RegExp(atob("YGBgW15cbl0qXG5gYGBcbihbXlxuXSpbOi5dW15cbl0qKVxu"), "g");
+
+  // B) 相邻的两个围栏（早期续写造成）→ 合成一个
+  var reB = /\n`{3}[ \t]*\n`{3}([^\n]*)\n/g;
+
   do {
     prev = t;
-    t = t.replace(re, "\n```$1\n");
+    t = t.replace(reA, "```$1\n");
+    t = t.replace(reB, "\n```$1\n");
   } while (t !== prev);
+
+  // C) 清掉残留的空代码块
+  t = t.replace(/```[^\n]*\n[ \t]*```[ \t]*\n/g, "");
+
   return t;
 }
 

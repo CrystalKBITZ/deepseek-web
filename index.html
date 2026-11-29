@@ -3322,7 +3322,10 @@ function collectFileFromSession(name) {
   for (let i = 0; i < s.messages.length; i++) {
     const m = s.messages[i];
     if (m.role !== "assistant") continue;
-    const txt = m.content || "";
+    // 先修复围栏畸变，再解析（保证合并下载的文件是完整的）
+    const txt = (typeof repairFences === "function")
+      ? repairFences(sanitizeText(m.content || ""))
+      : (m.content || "");
     let mm;
     re.lastIndex = 0;
     while ((mm = re.exec(txt)) !== null) {

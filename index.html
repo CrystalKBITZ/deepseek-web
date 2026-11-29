@@ -1396,24 +1396,17 @@ function timeGroup(session) {
 (function initCollapse() {
   const sidebar = document.getElementById("sidebar");
   const collapseBtn = document.getElementById("collapseBtn");
-  const expandBtn = document.getElementById("expandBtn");
-  if (!sidebar || !collapseBtn || !expandBtn) return;
+  if (!sidebar || !collapseBtn) return;
 
   function setCollapsed(collapsed) {
     const app = document.getElementById("app");
     if (app) app.classList.toggle("sidebar-collapsed", collapsed);
-    if (collapsed) {
-      sidebar.classList.add("collapsed");
-      expandBtn.style.display = "flex";
-    } else {
-      sidebar.classList.remove("collapsed");
-      expandBtn.style.display = "none";
-    }
-    localStorage.setItem("ds_sidebar_collapsed", collapsed ? "1" : "0");
+    sidebar.classList.toggle("collapsed", collapsed);
+    try { localStorage.setItem("ds_sidebar_collapsed", collapsed ? "1" : "0"); } catch (e) {}
   }
 
   collapseBtn.onclick = function () { setCollapsed(true); };
-  expandBtn.onclick = function () { setCollapsed(false); };
+  window.__setCollapsed = setCollapsed;
 
   // 恢复上次状态
   (function () {

@@ -4355,9 +4355,23 @@ function repairFences(t) {
     }
   }
 
-  // G) 兜底：围栏数为奇数 → 在末尾补一个闭合，而不是删掉
+  // G) 兜底：围栏数为奇数 → 补闭合，但补在「末尾说明文字」之前
   var fences = (t.match(/```/g) || []).length;
-  if (fences % 2 === 1) t = t + "\n```";
+  if (fences % 2 === 1) {
+    var garr = t.split("\n");
+    var gi = garr.length - 1;
+    // 从末尾往前跳过说明性行（标题/列表/总结/空行）
+    while (gi >= 0) {
+      var gl = garr[gi].trim();
+      var isProse = gl === "" || /^#{1,6} /.test(gl) || /^[-*•] /.test(gl) || /^\d+[.)] /.test(gl) || /(完成|要点|回顾|以上|文件已|注意|说明|步骤)/.test(gl);
+      if (!isProse) break;
+      gi--;
+    }
+    var beforePart = garr.slice(0, gi + 1).join("\n");
+    var afterPart = garr.slice(gi + 1).join("\n");
+    t = beforePart + "\n```\n" + afterPart;
+  }
+
   return t;
 }
 

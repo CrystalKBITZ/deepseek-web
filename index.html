@@ -485,9 +485,9 @@
 
   .scroll-bottom {
     position: absolute;
-    right: 96px;
-    bottom: 28px;
-    width: 36px; height: 36px;
+    left: 50%;
+    bottom: 132px;                     /* 输入框正上方 */
+    width: 34px; height: 34px;
     border-radius: 50%;
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -498,10 +498,13 @@
     box-shadow: var(--shadow-lg);
     opacity: 0; pointer-events: none;
     transition: opacity .2s, transform .2s, background .14s;
-    transform: translateY(6px);
+    transform: translateX(-50%) translateY(8px);
     z-index: 30;
   }
-  .scroll-bottom.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .scroll-bottom.show {
+    opacity: 1; pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
   .scroll-bottom:hover { background: var(--bg-hover); color: var(--text); }
 
 

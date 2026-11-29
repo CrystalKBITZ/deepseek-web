@@ -2151,6 +2151,32 @@ img { image-rendering: auto; }
   color: var(--text);
   border-color: #4a6cf7;
 }
+
+/* 超长代码块：头部粘住，滚动时下载/复制按钮始终可见 */
+.code-block {
+  max-height: 70vh;
+  overflow: auto;
+}
+.code-head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  backdrop-filter: none;
+}
+.code-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(128,128,128,.10);
+  border-radius: 10px 10px 0 0;
+  z-index: -1;
+}
+.code-head .code-name,
+.code-head .dl-btn,
+.code-head .cp-btn {
+  position: relative;
+  z-index: 1;
+}
 </style>
 
 </head>

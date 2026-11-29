@@ -3042,6 +3042,38 @@ document.addEventListener("DOMContentLoaded", function () {
 /* ---------- 附件上传 ---------- */
 let __attachments = [];
 
+/* 图片压缩到最长边 1280，转 JPEG base64 */
+async function compressImage(file, maxDim) {
+  maxDim = maxDim || 1280;
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+/* 调 Edge Function 做视觉识别 */
+async function visionDescribe(dataUrl) {
+  const r = await fetch(EDGE_URL + "/vision", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SB_KEY,
+      "Authorization": "Bearer " + SB_KEY,
+    },
+    body: JSON.stringify({ image: dataUrl }),
+  });
+  if (!r.ok) {
+    let detail = "";
+    try { const e = await r.json(); detail = e.error || ""; } catch (x) {}
+    throw new Error("视觉识别失败 " + r.status + (detail ? "：" + detail : ""));
+  }
+  const d = await r.json();
+  return d.description || "";
+}
+
 (function () {
   document.addEventListener("DOMContentLoaded", function () {
     var btn = document.getElementById("attachBtn");
@@ -3065,6 +3097,13 @@ let __attachments = [];
 
     async function parseFile(f) {
       var name = f.name.toLowerCase();
+
+      // 图片 → GLM-4V-Flash 识别
+      if (f.type && f.type.indexOf("image/") === 0) {
+        var dataUrl = await compressImage(f);
+        var desc = await visionDescribe(dataUrl);
+        return "【图片：" + f.name + "】' + \n + '" + desc;
+      }
 
       if (name.endsWith(".pdf")) {
         await loadLib("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");

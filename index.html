@@ -2176,6 +2176,26 @@ img { image-rendering: auto; }
   position: relative;
   z-index: 1;
 }
+
+/* 代码行号 */
+.code-body { counter-reset: cl; }
+.code-body .cl { display: block; }
+.code-body .cl::before {
+  counter-increment: cl;
+  content: counter(cl);
+  display: inline-block;
+  width: 3em;
+  margin-right: 10px;
+  padding-right: 6px;
+  text-align: right;
+  color: rgba(128,128,128,.55);
+  border-right: 1px solid rgba(128,128,128,.18);
+  user-select: none;
+}
+
+/* 关键字高亮 */
+.code-body .kw { color: #c678dd; font-weight: 500; }
+[data-theme="dark"] .code-body .kw { color: #c792ea; }
 </style>
 
 </head>
@@ -4138,6 +4158,45 @@ function addMsgEl(role, text) {
 
 
 
+/* 极简语法高亮：只给注释/字符串/关键字上色，重活不干（Win7 友好） */
+var HL_KEYWORDS = {
+  python: ["def","class","import","from","return","if","elif","else","for","while","try","except","finally","with","as","in","not","and","or","None","True","False","lambda","yield","raise","pass","break","continue","global","nonlocal","assert","del","is","async","await"],
+  js: ["function","const","let","var","return","if","else","for","while","try","catch","finally","switch","case","break","continue","new","this","class","extends","import","export","default","async","await","typeof","instanceof","null","undefined","true","false"],
+  c: ["int","char","float","double","void","struct","enum","union","static","const","return","if","else","for","while","switch","case","break","continue","typedef","sizeof","unsigned","signed","long","short","extern","register","volatile","goto","default"],
+  java: ["public","private","protected","class","interface","extends","implements","static","final","void","int","String","return","if","else","for","while","new","this","super","try","catch","finally","import","package","null","true","false"],
+};
+
+function langKey(lang) {
+  var l = String(lang || "").toLowerCase();
+  if (l.indexOf("py") === 0) return "python";
+  if (l.indexOf("js") === 0 || l === "javascript" || l === "ts" || l === "typescript") return "js";
+  if (l === "c" || l === "cpp" || l === "h") return "c";
+  if (l.indexOf("java") === 0) return "java";
+  return "";
+}
+
+function highlightCode(escaped, lang) {
+  var key = langKey(lang);
+  if (!key) return escaped;
+  var kws = HL_KEYWORDS[key];
+  if (!kws) return escaped;
+  var BS = String.fromCharCode(92);
+  var pat = BS + "b(" + kws.join("|") + ")" + BS + "b";
+  var re = new RegExp(pat, "g");
+  return escaped.replace(re, '<span class="kw">$1</span>');
+}
+
+/* 把代码按行包成 <span class="cl">，供 CSS 计数器显示行号 */
+function wrapCodeLines(escaped) {
+  var arr = String(escaped || "").split("\n");
+  if (arr.length > 3000) return escaped;   // 太长就不做行号，省性能
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    out.push('<span class="cl">' + arr[i] + '</span>');
+  }
+  return out.join("\n");
+}
+
 function escHtml(t) {
 
   return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -4262,7 +4321,7 @@ function md(text) {
 
       '<button class="cp-btn" data-idx="' + idx + '">复制</button>' +
 
-      '</div><pre class="code-body">' + escHtml(body) + '</pre></div>';
+      '</div><pre class="code-body">' + wrapCodeLines(highlightCode(escHtml(body), lang)) + '</pre></div>';
 
 
 

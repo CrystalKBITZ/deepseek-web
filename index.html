@@ -730,47 +730,54 @@
 .msg-index {
   position: fixed;
   right: 0;
-  top: 80px;
-  bottom: 160px;
-  width: 48px;
+  top: 90px;
+  bottom: 170px;
+  width: 14px;                 /* 只有最右边一条，鼠标自然经过才会碰到 */
   z-index: 60;
-  display: flex;
-  align-items: stretch;
-  justify-content: flex-end;
-  padding-right: 8px;
-  transition: width .16s ease;
+  pointer-events: auto;
 }
-.msg-index:hover { width: 280px; }
 .msg-index-inner {
+  position: absolute;
+  right: 6px;
+  top: 0;
+  bottom: 0;
   width: 8px;
-  margin-left: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 6px 0;
   overflow: hidden;
+  border-radius: 10px;
+  transition: width .2s cubic-bezier(.4,0,.2,1),
+              padding .2s cubic-bezier(.4,0,.2,1),
+              background .2s, box-shadow .2s;
+  box-sizing: border-box;
 }
 .msg-index:hover .msg-index-inner {
-  width: 252px !important;
-  min-width: 252px !important;
+  width: 250px;
+  padding: 8px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
   box-shadow: var(--shadow-lg);
-  padding: 8px;
-  gap: 2px;
   overflow-y: auto;
+  gap: 2px;
 }
 .msg-index-item {
   display: block;
   height: 3px;
+  min-height: 3px;
   border-radius: 2px;
   background: rgba(128,128,128,.35);
   cursor: pointer;
   flex: none;
   transition: background .12s;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
 }
 .msg-index-item:hover { background: #4a6cf7; }
+.msg-index-item.active { background: #4a6cf7; }
 .msg-index:hover .msg-index-item {
   height: auto;
   min-height: 0;
@@ -780,19 +787,15 @@
   color: var(--text-sub);
   background: transparent;
   border-radius: 8px;
-  white-space: nowrap !important;
-  word-break: keep-all;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100% !important;
-  box-sizing: border-box;
 }
 .msg-index:hover .msg-index-item:hover {
   background: var(--bg-hover);
   color: var(--text);
 }
-.msg-index-item.active { background: #4a6cf7; }
-.msg-index:hover .msg-index-item.active { background: var(--bg-hover); color: #4a6cf7; }
+.msg-index:hover .msg-index-item.active {
+  background: var(--bg-hover);
+  color: #4a6cf7;
+}
 </style>
 </head>
 <body>

@@ -880,14 +880,26 @@ async function resumePending() {
   if (!s.messages || !s.messages.length) return false;
 
   const last = s.messages[s.messages.length - 1];
-  // 最后一条是用户消息 → 说明上次没收到回复
-  if (last.role !== "user") return false;
+
+  // 需要续写的情况：
+  // 1) 最后一条是用户消息（完全没收到回复）
+  // 2) 会话标记着 pending（流式中断，回复不完整）
+  const incomplete = (last.role === "user") ||
+                     (s.pending === true && last.role === "assistant");
+
+  if (!incomplete) return false;
 
   // 防止重复触发
   if (resuming) return false;
   resuming = true;
   try {
-    addMsgEl("sys", "检测到未完成的提问，正在重新请求…");
+    // 中断的 assistant 消息内容太短就丢弃，重新生成
+    if (last.role === "assistant" && s.pending) {
+      if (!last.content || last.content.length < 200) {
+        s.messages.pop();
+      }
+    }
+    addMsgEl("sys", "检测到未完成的回复，正在继续生成…");
     await requestReply(s);
   } finally {
     resuming = false;

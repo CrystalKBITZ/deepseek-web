@@ -3987,6 +3987,7 @@ function deleteSession(s) {
 
 function renderChat() {
 
+  __fileStore = [];            // 重建前清空，否则索引错位导致下载取错文件
   chatEl.innerHTML = "";
 
   const s = current();
@@ -5321,6 +5322,11 @@ async function pollJob(s, jobId, bubble, mergeInto) {
 
           var sig = reasoning.length + "|" + text.length;
 
+            // 节流：内容大时每 350ms 全量重绘会卡顿闪烁，限制到 ~900ms 一次
+            var __now = Date.now();
+            var __big = (text.length > 8000);
+            if (__big && __now - (bubble.__lastDraw || 0) < 900) { /* skip redraw */ } else {
+            bubble.__lastDraw = __now;
           if (bubble.__lastSig !== sig) {
 
             bubble.__lastSig = sig;
@@ -5329,6 +5335,7 @@ async function pollJob(s, jobId, bubble, mergeInto) {
 
             bubble.innerHTML = renderWithThink(reasoning, joinContinuation(baseText, text));
 
+            }
           }
 
         }

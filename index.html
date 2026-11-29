@@ -1397,11 +1397,79 @@ function setBusy(b) {
   if (typeof syncStatusBar === "function") syncStatusBar();
 }
 
+
+/* ---------- 自动压缩：长会话压成摘要，节省 token ---------- */
+const COMPRESS_CHAR_LIMIT = 60000;   // 超过约 6 万字符触发压缩
+const KEEP_RECENT = 6;               // 保留最近 6 条原始消息
+
+function estimateChars(msgs) {
+  let n = 0;
+  for (const m of msgs) n += (m.content || "").length;
+  return n;
+}
+
+async function compressSession(s) {
+  const msgs = s.messages || [];
+  if (msgs.length <= KEEP_RECENT + 1) return false;
+
+  const oldMsgs = msgs.slice(0, msgs.length - KEEP_RECENT);
+  const recent = msgs.slice(-KEEP_RECENT);
+
+  const prompt = [
+    { role: "system", content:
+      "请把下面这段对话压缩成一份结构化摘要，供后续继续任务使用。要求：\n" +
+      "1. 保留用户的核心需求、已确认的决策、关键约束\n" +
+      "2. 保留代码的整体结构（哪些文件、每个文件干什么、关键函数名）\n" +
+      "3. 保留未完成事项和待办\n" +
+      "4. 不要复述大段代码，只列要点\n" +
+      "5. 控制在 1500 字以内，用分点列表" }
+  ].concat(oldMsgs.map(m => ({ role: m.role === "system" ? "user" : m.role, content: m.content })));
+
+  try {
+    const r = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + apiKey
+      },
+      body: JSON.stringify({
+        model: "deepseek-flash",
+        messages: prompt,
+        stream: false
+      })
+    });
+    if (!r.ok) return false;
+    const data = await r.json();
+    const summary = data.choices && data.choices[0] && data.choices[0].message
+      ? data.choices[0].message.content : "";
+    if (!summary) return false;
+
+    s.messages = [
+      { role: "system", content: "【此前对话摘要（自动压缩）】\n" + summary }
+    ].concat(recent);
+    s.compressed_at = new Date().toISOString();
+    saveSessions();
+    sbSave(s);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 async function send() {
   const text = inputEl.value.trim();
   if (!text || busy) return;
   let s = current();
   if (!s) s = newSession();
+
+  // 历史太长时先自动压缩（省 token）
+  if (estimateChars(s.messages || []) > COMPRESS_CHAR_LIMIT) {
+    setBusy(true);
+    if (sendBtn) sendBtn.textContent = "压缩中…";
+    await compressSession(s);
+    setBusy(false);
+    renderChat();
+  }
 
   inputEl.value = ""; autoResize();
 

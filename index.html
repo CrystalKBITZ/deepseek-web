@@ -734,7 +734,7 @@
 
 
 /* ---------- 对话导航：JS 控制展开（避免 hover 抖动） ---------- */
-(function () {
+document.addEventListener("DOMContentLoaded", function () {
   const box = document.getElementById("msgIndex");
   if (!box) return;
   let closeTimer = null;
@@ -761,7 +761,7 @@
       closeTimer = null;
     }
   });
-})();
+});
 
 /* ---------- 右侧对话导航 ---------- */
 .msg-index {
@@ -774,11 +774,11 @@
   pointer-events: auto;
 }
 .msg-index-inner {
-  width: 8px;
+  width: 10px;
   margin-left: auto;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 5px;
   padding: 6px 0;
   overflow: hidden;
   border-radius: 8px;
@@ -800,10 +800,10 @@
 }
 .msg-index-item {
   display: block;
-  height: 3px;
-  min-height: 3px;
+  height: 2px;
+  min-height: 2px;
   width: 100%;
-  border-radius: 2px;
+  border-radius: 1px;
   background: rgba(128,128,128,.35);
   cursor: pointer;
   flex: none;

@@ -524,6 +524,9 @@
 
     margin-right: 6px;
 
+    white-space: pre-wrap;
+    word-break: break-word;
+
   }
 
   .msg.ai {
@@ -2076,6 +2079,57 @@ img { image-rendering: auto; }
 
 }
 
+
+/* ---------- 引用选中文字 ---------- */
+.quote-fab {
+  position: fixed;
+  z-index: 300;
+  padding: 6px 13px;
+  border-radius: 8px;
+  background: #24292f;
+  color: #fff;
+  font-size: 12.5px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0,0,0,.22);
+  display: none;
+}
+[data-theme="dark"] .quote-fab { background: #f0f3f6; color: #24292f; }
+.quote-bar {
+  display: none;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-left: 3px solid #4a6cf7;
+  background: var(--bg-hover);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--text-sub);
+  line-height: 1.5;
+}
+.quote-bar.show { display: flex; }
+.quote-bar .qtext {
+  flex: 1;
+  max-height: 76px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.quote-bar .qclose {
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  flex: none;
+}
+.quote-bar .qclose:hover { color: #e5484d; }
 </style>
 
 </head>
@@ -2250,6 +2304,11 @@ img { image-rendering: auto; }
 
       <div class="composer-inner">
 
+        <div class="quote-bar" id="quoteBar">
+          <div class="qtext" id="quoteText"></div>
+          <button class="qclose" id="quoteClose" title="取消引用">×</button>
+        </div>
+        <button class="quote-fab" id="quoteFab">引用</button>
         <div class="attach-chips" id="attachChips"></div>
 
         <textarea id="input" rows="1" placeholder="给 DeepSeek 发送消息"></textarea>
@@ -4669,6 +4728,78 @@ async function doWebSearch(query) {
 
 
 
+
+/* ---------- 引用选中文字后提问 ---------- */
+var __quoted = null;
+
+(function () {
+  function ready(fn) {
+    if (document.readyState !== "loading") fn();
+    else document.addEventListener("DOMContentLoaded", fn);
+  }
+  ready(function () {
+    var fab = document.getElementById("quoteFab");
+    var bar = document.getElementById("quoteBar");
+    var qtext = document.getElementById("quoteText");
+    var qclose = document.getElementById("quoteClose");
+    if (!fab || !bar || !qtext || !qclose) return;
+
+    function renderQuote() {
+      if (__quoted) {
+        qtext.textContent = __quoted;
+        bar.classList.add("show");
+      } else {
+        qtext.textContent = "";
+        bar.classList.remove("show");
+      }
+    }
+    window.__renderQuote = renderQuote;
+
+    document.addEventListener("mouseup", function (e) {
+      if (e.target === fab) return;
+      setTimeout(function () {
+        var sel = window.getSelection();
+        var txt = sel ? String(sel).trim() : "";
+        if (!txt || txt.length < 2) { fab.style.display = "none"; return; }
+        var node = sel.anchorNode;
+        var inMsg = false;
+        while (node && node !== document.body) {
+          if (node.classList && node.classList.contains("msg")) { inMsg = true; break; }
+          node = node.parentNode;
+        }
+        if (!inMsg) { fab.style.display = "none"; return; }
+        var rect = sel.getRangeAt(0).getBoundingClientRect();
+        fab.style.display = "block";
+        fab.style.left = Math.max(8, rect.left + rect.width / 2 - 26) + "px";
+        fab.style.top = Math.max(8, rect.top - 38) + "px";
+        fab.__text = txt;
+      }, 10);
+    });
+
+    fab.addEventListener("mousedown", function (e) { e.preventDefault(); });
+
+    fab.addEventListener("click", function () {
+      if (!fab.__text) return;
+      __quoted = fab.__text.slice(0, 2000);
+      fab.style.display = "none";
+      var sel = window.getSelection();
+      if (sel && sel.removeAllRanges) sel.removeAllRanges();
+      renderQuote();
+      var inp = document.getElementById("input");
+      if (inp) inp.focus();
+    });
+
+    qclose.addEventListener("click", function () {
+      __quoted = null;
+      renderQuote();
+    });
+
+    document.addEventListener("mousedown", function (e) {
+      if (e.target !== fab) fab.style.display = "none";
+    });
+  });
+})();
+
 async function send() {
 
   const text = inputEl.value.trim();
@@ -4702,6 +4833,14 @@ async function send() {
 
 
   let finalText = text;
+
+  // 引用内容以 markdown 引用块的形式放在最前面
+  if (__quoted) {
+    var quotedLines = __quoted.split("\n").join("\n> ");
+    finalText = "> " + quotedLines + "\n\n" + finalText;
+    __quoted = null;
+    if (window.__renderQuote) window.__renderQuote();
+  }
 
   if (__attachments.length) {
 

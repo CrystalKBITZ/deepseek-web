@@ -733,28 +733,6 @@
 
 
 
-/* 强制把对话导航贴到视口最右侧 */
-function placeMsgIndex() {
-  const el = document.getElementById("msgIndex");
-  if (!el) return;
-  el.style.position = "fixed";
-  el.style.left = (window.innerWidth - 22) + "px";   /* 直接用 px 钉在右边 */
-  el.style.right = "auto";
-  el.style.top = "50%";
-  el.style.transform = "translateY(-50%)";
-  el.style.zIndex = "70";
-  el.style.pointerEvents = "auto";
-  el.style.display = "block";
-  el.style.background = "transparent";
-}
-placeMsgIndex();
-window.addEventListener("load", placeMsgIndex);
-document.addEventListener("DOMContentLoaded", function () {
-  setTimeout(placeMsgIndex, 100);
-  setTimeout(placeMsgIndex, 800);
-});
-window.addEventListener("resize", placeMsgIndex);
-
 /* ---------- 对话导航：JS 控制展开（避免 hover 抖动） ---------- */
 (function () {
   const box = document.getElementById("msgIndex");
@@ -788,89 +766,62 @@ window.addEventListener("resize", placeMsgIndex);
 /* ---------- 右侧对话导航 ---------- */
 .msg-index {
   position: absolute;
-  right: 6px;
-  left: auto;
+  right: 28px;
   top: 50%;
   transform: translateY(-50%);
-  max-height: 70vh;
   width: 16px;
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  z-index: 60;
   pointer-events: auto;
 }
 .msg-index-inner {
-  pointer-events: auto;
-  width: 13px;
-  height: auto;
-  background: transparent;
+  width: 8px;
+  margin-left: auto;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 0;
+  gap: 6px;
+  padding: 6px 0;
   overflow: hidden;
-  border-radius: 10px;
-  transition: width .2s cubic-bezier(.4,0,.2,1),
-              padding .2s cubic-bezier(.4,0,.2,1),
-              background .2s, box-shadow .2s;
+  border-radius: 8px;
+  transition: width .18s ease, padding .18s ease, background .18s ease;
   box-sizing: border-box;
 }
 .msg-index.open .msg-index-inner {
   width: 250px;
   padding: 8px;
-  max-height: 62vh;
   background: var(--bg-card);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
   overflow-y: auto;
-  gap: 2px;
 }
 .msg-index-item {
   display: block;
   height: 3px;
   min-height: 3px;
-  width: 7px;
-  margin-left: auto;
-  border-radius: 2px 0 0 2px;    /* 右端贴边，左端圆角 → 像从边缘凸出 */
-  background: rgba(128,128,128,.38);
+  width: 100%;
+  border-radius: 2px;
+  background: rgba(128,128,128,.35);
   cursor: pointer;
   flex: none;
-  transition: background .14s, width .14s;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   box-sizing: border-box;
+  transition: background .12s;
 }
-.msg-index-item:hover { background: #4a6cf7; width: 11px; }
-.msg-index-item.active {
-  background: #4a6cf7;
-  width: 13px;                    /* 当前项更长 = 往外凸 */
-  box-shadow: 0 0 0 1px rgba(74,108,247,.18);
-}
+.msg-index-item:hover { background: #4a6cf7; }
+.msg-index-item.active { background: #4a6cf7; }
 .msg-index.open .msg-index-item {
   height: auto;
-  min-height: 0;
-  width: 100% !important;
-  margin-left: 0;
   padding: 6px 9px;
   font-size: 12px;
   line-height: 1.45;
   color: var(--text-sub);
   background: transparent;
-  border-radius: 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  border-radius: 7px;
 }
-.msg-index.open .msg-index-item:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-.msg-index.open .msg-index-item.active {
-  background: var(--bg-hover);
-  color: #4a6cf7;
-}
+.msg-index.open .msg-index-item:hover { background: var(--bg-hover); color: var(--text); }
+.msg-index.open .msg-index-item.active { background: var(--bg-hover); color: #4a6cf7; }
+
 </style>
 </head>
 <body>

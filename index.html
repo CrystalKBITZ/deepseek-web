@@ -484,9 +484,9 @@
 
 
   .scroll-bottom {
-    position: absolute;
-    right: 132px;
-    bottom: 190px;                     /* 输入框上方，与发送键右对齐 */
+    position: fixed;
+    right: auto;
+    bottom: 190px;                     /* 由 JS 计算 left 对齐发送键 */
     width: 34px; height: 34px;
     border-radius: 50%;
     background: var(--bg-card);
@@ -728,6 +728,25 @@
   0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.55); }
   50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
 }
+
+
+/* ---------- 把"回到底部"按钮对齐到发送键正上方 ---------- */
+function alignScrollBtn() {
+  const btn = document.getElementById("scrollBottom");
+  const send = document.getElementById("upBtn");
+  if (!btn || !send) return;
+  const r = send.getBoundingClientRect();
+  if (!r.width) return;
+  const centerX = r.left + r.width / 2;
+  btn.style.left = (centerX - 17) + "px";
+  btn.style.right = "auto";
+}
+window.addEventListener("resize", alignScrollBtn);
+window.addEventListener("load", alignScrollBtn);
+document.addEventListener("DOMContentLoaded", function () {
+  setTimeout(alignScrollBtn, 200);
+  setTimeout(alignScrollBtn, 1200);
+});
 
 /* ---------- 右侧对话导航 ---------- */
 .msg-index {

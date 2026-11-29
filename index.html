@@ -2507,6 +2507,23 @@ function sbHeaders() {
 
 
 
+
+/* ---------- 置顶持久化（云端表没有 pinned 列，用本地存） ---------- */
+function savePins() {
+  try {
+    var m = {};
+    (sessions || []).forEach(function (x) { if (x.pinned) m[x.id] = 1; });
+    localStorage.setItem("ds_pins", JSON.stringify(m));
+  } catch (e) {}
+}
+
+function applyPins(list) {
+  var m = {};
+  try { m = JSON.parse(localStorage.getItem("ds_pins") || "{}"); } catch (e) {}
+  (list || []).forEach(function (x) { if (m[x.id]) x.pinned = true; });
+  return list;
+}
+
 /** 拉取全部会话（按更新时间倒序）。 */
 
 async function sbLoadAll() {
@@ -2531,7 +2548,9 @@ async function sbLoadAll() {
 
       model: row.model || "deepseek-flash",
 
-      messages: row.messages || []
+      messages: row.messages || [],
+
+      updated_at: row.updated_at || null
 
     }));
 
@@ -2767,9 +2786,15 @@ async function pollSync() {
 
     if (!local) return remote;
 
-    // 本地内容更完整 → 用本地
+    var pick = msgScore(local) >= msgScore(remote) ? local : remote;
 
-    return msgScore(local) >= msgScore(remote) ? local : remote;
+    // 时间戳：优先保留本地的（云端可能为 null）
+
+    if (!pick.updated_at && local.updated_at) pick.updated_at = local.updated_at;
+
+    if (local.pinned) pick.pinned = true;
+
+    return pick;
 
   });
 
@@ -2784,6 +2809,8 @@ async function pollSync() {
   });
 
 
+
+  if (typeof applyPins === "function") applyPins(merged);
 
   // 只有当内容真的变了才重建界面
 
@@ -3429,6 +3456,8 @@ function loadSessions() {
   try { sessions = JSON.parse(localStorage.getItem(LS_SESSIONS) || "[]"); }
 
   catch (e) { sessions = []; }
+
+  if (typeof applyPins === "function") sessions = applyPins(sessions);
 
 }
 

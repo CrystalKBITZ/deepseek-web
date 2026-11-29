@@ -877,6 +877,20 @@
 }
 .collapsed-bar .cb-btn:hover { background: var(--bg-hover); color: var(--text); }
 .collapsed-bar .spacer { flex: 1; }
+
+.load-more {
+  align-self: center;
+  padding: 7px 16px;
+  margin: 4px 0 10px;
+  font-size: 12.5px;
+  color: var(--text-sub);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .14s, color .14s;
+}
+.load-more:hover { background: var(--bg-hover); color: var(--text); }
 </style>
 </head>
 <body>
@@ -1792,7 +1806,33 @@ function renderChat() {
     return;
   }
   __msgSeq = 0;
-  s.messages.forEach(m => addMsgEl(m.role === "user" ? "user" : "assistant", m.content));
+
+  // 只渲染最近 80 条，避免长对话切换卡顿
+  const RENDER_LIMIT = 80;
+  const total = s.messages.length;
+  const startIdx = Math.max(0, total - RENDER_LIMIT);
+
+  if (startIdx > 0) {
+    const more = document.createElement("div");
+    more.className = "load-more";
+    more.textContent = "加载更早的 " + startIdx + " 条消息";
+    more.onclick = function () {
+      more.remove();
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < startIdx; i++) {
+        const m = s.messages[i];
+        const div = buildMsgEl(m.role === "user" ? "user" : "assistant", m.content);
+        frag.appendChild(div);
+      }
+      chatEl.insertBefore(frag, chatEl.firstChild);
+    };
+    chatEl.appendChild(more);
+  }
+
+  for (let i = startIdx; i < total; i++) {
+    const m = s.messages[i];
+    addMsgEl(m.role === "user" ? "user" : "assistant", m.content);
+  }
   chatScroll.scrollTop = chatScroll.scrollHeight;
 }
 
@@ -1808,12 +1848,17 @@ function renderWelcome() {
 
 let __msgSeq = 0;
 
-function addMsgEl(role, text) {
+function buildMsgEl(role, text) {
   const div = document.createElement("div");
   div.className = "msg " + (role === "user" ? "user" : role === "assistant" ? "ai" : "sys");
   div.dataset.midx = String(__msgSeq++);
   if (role === "assistant") div.innerHTML = md(text);
   else div.textContent = text;
+  return div;
+}
+
+function addMsgEl(role, text) {
+  const div = buildMsgEl(role, text);
   chatEl.appendChild(div);
   chatScroll.scrollTop = chatScroll.scrollHeight;
   return div;

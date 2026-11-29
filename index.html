@@ -806,6 +806,30 @@
 .menu-row.danger { color: #e5484d; }
 .menu-row.danger:hover { background: rgba(229,72,77,.10); }
 .menu-icon { width: 16px; text-align: center; flex: none; font-size: 13px; }
+
+/* ---------- 深度思考 / 智能搜索 ---------- */
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 12.5px;
+  cursor: pointer;
+  flex: none;
+  transition: background .14s, color .14s, border-color .14s;
+  white-space: nowrap;
+}
+.tool-btn:hover { background: var(--bg-hover); color: var(--text); }
+.tool-btn.on {
+  background: rgba(74,108,247,.10);
+  border-color: rgba(74,108,247,.45);
+  color: #4a6cf7;
+}
+.tool-btn.on svg { stroke: #4a6cf7; }
 </style>
 </head>
 <body>
@@ -880,6 +904,21 @@
       <div class="composer-inner">
         <textarea id="input" rows="1" placeholder="给 DeepSeek 发送消息"></textarea>
         <div class="composer-bottom">
+          <button class="tool-btn" id="thinkBtn" title="切换推理等级">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8"/>
+            </svg>
+            <span>深度思考</span>
+          </button>
+          <button class="tool-btn" id="searchBtn" title="联网搜索">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <ellipse cx="12" cy="12" rx="4" ry="9"/>
+              <path d="M3 12h18"/>
+            </svg>
+            <span>智能搜索</span>
+          </button>
           <div class="status-chip" id="statusChip">
             <span id="stModel">V4.1-Flash</span>
             <span class="st-badge" id="stCtx">1017</span>
@@ -2495,6 +2534,44 @@ window.__withSystemPrompt = function (msgs) {
   };
   return [sys].concat(msgs || []);
 };
+
+/* ---------- 深度思考 / 智能搜索 ---------- */
+(function () {
+  document.addEventListener("DOMContentLoaded", function () {
+    var thinkBtn = document.getElementById("thinkBtn");
+    var searchBtn = document.getElementById("searchBtn");
+
+    // 深度思考：在 low 和 high 之间切换
+    if (thinkBtn) {
+      function syncThink() {
+        var on = (effortLevel === "high" || effortLevel === "max");
+        thinkBtn.classList.toggle("on", on);
+      }
+      syncThink();
+      thinkBtn.addEventListener("click", function () {
+        effortLevel = (effortLevel === "high" || effortLevel === "max") ? "low" : "high";
+        try { localStorage.setItem("ds_effort", effortLevel); } catch (e) {}
+        if (typeof syncStatusBar === "function") syncStatusBar();
+        var chip = document.getElementById("stEffort");
+        if (chip) chip.textContent = effortLevel.charAt(0).toUpperCase() + effortLevel.slice(1);
+        var popEff = document.getElementById("popEffortName");
+        if (popEff) popEff.textContent = effortLevel.charAt(0).toUpperCase() + effortLevel.slice(1);
+        document.querySelectorAll("#effortList .pop-opt").forEach(function (el) {
+          el.classList.toggle("active", el.dataset.effort === effortLevel);
+        });
+        syncThink();
+      });
+    }
+
+    // 智能搜索：当前 API 不支持联网，给出提示
+    if (searchBtn) {
+      searchBtn.addEventListener("click", function () {
+        alert("DeepSeek API 目前不支持联网搜索。\n\n需要的话我可以接一个免费的搜索服务（如 DuckDuckGo）把结果拼进上下文，但会增加一次网络请求。");
+      });
+    }
+  });
+})();
+
 </script>
 </body>
 </html>

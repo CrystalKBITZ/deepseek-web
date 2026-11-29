@@ -731,6 +731,37 @@
 }
 
 
+
+/* ---------- 对话导航：JS 控制展开（避免 hover 抖动） ---------- */
+(function () {
+  const box = document.getElementById("msgIndex");
+  if (!box) return;
+  let closeTimer = null;
+
+  function open() {
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    box.classList.add("open");
+  }
+  function scheduleClose() {
+    if (closeTimer) clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () {
+      box.classList.remove("open");
+      closeTimer = null;
+    }, 260);
+  }
+
+  box.addEventListener("mouseenter", open);
+  box.addEventListener("mouseleave", scheduleClose);
+  // 展开后鼠标在列表里也不收起
+  box.addEventListener("pointermove", function (e) {
+    if (box.classList.contains("open") && !closeTimer) return;
+    if (box.classList.contains("open") && closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+  });
+})();
+
 /* ---------- 右侧对话导航 ---------- */
 .msg-index {
   position: fixed;
@@ -760,7 +791,7 @@
               background .2s, box-shadow .2s;
   box-sizing: border-box;
 }
-.msg-index:hover .msg-index-inner {
+.msg-index.open .msg-index-inner {
   width: 250px;
   padding: 8px;
   max-height: 62vh;
@@ -792,7 +823,7 @@
   width: 13px;                    /* 当前项更长 = 往外凸 */
   box-shadow: 0 0 0 1px rgba(74,108,247,.18);
 }
-.msg-index:hover .msg-index-item {
+.msg-index.open .msg-index-item {
   height: auto;
   min-height: 0;
   width: 100% !important;
@@ -807,11 +838,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.msg-index:hover .msg-index-item:hover {
+.msg-index.open .msg-index-item:hover {
   background: var(--bg-hover);
   color: var(--text);
 }
-.msg-index:hover .msg-index-item.active {
+.msg-index.open .msg-index-item.active {
   background: var(--bg-hover);
   color: #4a6cf7;
 }

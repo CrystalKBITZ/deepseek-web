@@ -4314,6 +4314,21 @@ function repairFences(t) {
   }
   t = res.join("\n");
 
+  // I) 开头缺围栏：第一个 ``` 之前有一大段明显的代码 → 补一个开头围栏
+  var firstFence = t.indexOf("```");
+  if (firstFence > 30) {
+    var head = t.slice(0, firstFence);
+    var codeHits = (head.match(/^(import |from [A-Za-z_]+ import|def |class |# |#-|@|if |for |while |return )/gm) || []).length;
+    var indentHits = (head.match(/^[ 	]{2,}[\S]/gm) || []).length;
+    if (codeHits >= 3) {
+      var mCode = head.match(/^(import |from [A-Za-z_]+ import|def |class |#)/m);
+      if (mCode) {
+        var pos = head.indexOf(mCode[0]);
+        t = t.slice(0, pos) + "```" + "\n" + t.slice(pos);
+      }
+    }
+  }
+
   // G) 兜底：围栏数为奇数 → 在末尾补一个闭合，而不是删掉
   var fences = (t.match(/```/g) || []).length;
   if (fences % 2 === 1) t = t + "\n```";

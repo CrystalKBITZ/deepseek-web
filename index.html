@@ -4954,6 +4954,7 @@ async function pollJob(s, jobId, bubble) {
   let text = "";
 
   let reasoning = "";
+  let truncated = false;
 
   let partial = null;
 
@@ -4969,7 +4970,7 @@ async function pollJob(s, jobId, bubble) {
 
       const p = splitChunk(c.content);
 
-      if (p.kind === "reason") reasoning += p.body; else text += p.body;
+      if (p.kind === "reason") reasoning += p.body; else if (p.kind === "meta") { if (p.body === "truncated") truncated = true; } else text += p.body;
 
       lastSeq = c.seq + 1;
 
@@ -5031,7 +5032,7 @@ async function pollJob(s, jobId, bubble) {
 
           const p = splitChunk(c.content);
 
-          if (p.kind === "reason") reasoning += p.body; else text += p.body;
+          if (p.kind === "reason") reasoning += p.body; else if (p.kind === "meta") { if (p.body === "truncated") truncated = true; } else text += p.body;
 
           lastSeq = c.seq + 1; added++;
 
@@ -5100,6 +5101,13 @@ async function pollJob(s, jobId, bubble) {
       s.pending = false;
 
       s.job_id = null;
+
+      // 被输出上限截断时提示用户
+      if (truncated && text) {
+        text += String.fromCharCode(10,10) + "> 回复达到输出上限被截断，发送「继续」可接着生成。";
+        partial.content = text;
+        if (bubble) bubble.innerHTML = md(text);
+      }
 
       // 空回复不留下占位气泡
 

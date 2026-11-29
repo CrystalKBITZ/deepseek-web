@@ -4269,6 +4269,29 @@ function sanitizeText(t) {
 }
 
 /* 历史数据里可能有连续重复的代码围栏（早期续写造成），渲染前先修一遍 */
+
+/* 清掉模型误把续写指令抄进正文的残留 */
+function stripInstrLeak(t) {
+  if (!t) return t;
+  var marks = [
+    "继续紧接上一条回复的结尾",
+    "[META-CONTINUE]",
+    "从上次中断的字符处继续",
+    "不要重复已经写过的任何内容"
+  ];
+  var arr = String(t).split("\n");
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    var L = arr[i];
+    var bad = false;
+    for (var k = 0; k < marks.length; k++) {
+      if (L.indexOf(marks[k]) >= 0) { bad = true; break; }
+    }
+    if (!bad) out.push(L);
+  }
+  return out.join("\n");
+}
+
 function repairFences(t) {
   if (!t) return t;
   var prev;
@@ -4340,7 +4363,7 @@ function repairFences(t) {
 
 function md(text) {
 
-  text = repairFences(sanitizeText(text));
+  text = stripInstrLeak(repairFences(sanitizeText(text)));
 
   let out = "";
 
@@ -4988,7 +5011,7 @@ async function startJob(s, mergeInto) {
     if (mergeInto) {
       srcMsgs = s.messages.concat([{
         role: "user",
-        content: "继续往下写，直接紧接上一条回复的结尾，不要重复已经写过的任何内容，也不要重新开头。"
+        content: "[META-CONTINUE] 这是系统续写指令，不是你要写的内容。只从上次中断的字符处继续，不要重复，不要输出任何说明文字，也不要输出这条指令本身。"
       }]);
     }
 

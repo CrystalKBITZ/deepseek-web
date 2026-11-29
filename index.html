@@ -951,6 +951,8 @@ async function requestReply(s) {
     s.messages.push(partial);
     let lastPersist = 0;
 
+    let finishReason = null;
+
     // 思考动画
     let reasoning = "";
     let thinkStart = 0;
@@ -976,6 +978,9 @@ async function requestReply(s) {
         if (payload === "[DONE]") continue;
         try {
           const obj = JSON.parse(payload);
+          if (obj.choices && obj.choices[0] && obj.choices[0].finish_reason) {
+            finishReason = obj.choices[0].finish_reason;
+          }
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
           if (delta && delta.reasoning_content) {
             if (!thinkStart) {
@@ -1018,6 +1023,20 @@ async function requestReply(s) {
     if (full) {
       partial.content = full;
       s.pending = false;
+
+      // 回复被截断（length）或连接异常中断（null）→ 自动续写
+      const truncated = (finishReason === "length") || (finishReason === null);
+      const alreadyContinued = (s._autoContinue || 0);
+      if (truncated && alreadyContinued < 2 && full.length > 50) {
+        s._autoContinue = alreadyContinued + 1;
+        saveSessions();
+        s.messages.push({ role: "user", content: "（上一条回复中断了）请从上一次中断的位置继续写，不要重复已经写过的内容。" });
+        saveSessions(); renderChat();
+        setTimeout(function () { requestReply(s); }, 300);
+        setBusy(false);
+        return;
+      }
+      s._autoContinue = 0;
       saveSessions();
       sbSave(s);
     } else {

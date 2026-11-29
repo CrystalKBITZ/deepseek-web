@@ -5040,17 +5040,22 @@ async function pollJob(s, jobId, bubble, mergeInto) {
         if (bubble) bubble.innerHTML = renderWithThink(reasoning, text);
       }
 
-      // 检测异常结束：结尾既不是标点也不像完整代码块
+      // 检测异常结束：代码块没闭合，或结尾停在句子中间 → 视为截断，走自动续写
       if (!truncated && text && text.trim()) {
         var tailStr = text.trim();
-        var lastCh = tailStr.slice(-1);
-        var completePunct = /[。！？.!?)）】"'`~:：;；,，>\-]/.test(lastCh);
-        var closesCode = tailStr.indexOf("```") >= 0 && (tailStr.split("```").length % 2 === 1);
-        var endsCode = tailStr.charAt(tailStr.length - 1) === "`";
-        if (!completePunct && !closesCode && !endsCode) {
-          text += String.fromCharCode(10,10) + "> ⏸ 回复在句子中间结束了（上游连接中断），发送「继续」可接着写。";
-          partial.content = text;
-          if (bubble) bubble.innerHTML = md(text);
+        // 未闭合的 ``` 一定是被切断了
+        var fenceCount = (tailStr.match(/```/g) || []).length;
+        var unclosedCode = (fenceCount % 2 === 1);
+
+        if (unclosedCode) {
+          truncated = true;   // 交给下面的自动续写逻辑处理
+        } else {
+          var lastCh = tailStr.slice(-1);
+          // 只有这些东西结尾才算「说完了」；逗号/冒号/分号不算
+          var completePunct = /[。！？.!?)）】"'`~>]/.test(lastCh);
+          if (!completePunct) {
+            truncated = true;  // 也当成没说完，自动续写
+          }
         }
       }
 

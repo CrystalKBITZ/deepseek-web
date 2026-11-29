@@ -121,7 +121,7 @@
   #loginMsg { font-size: 12.5px; margin-top: 14px; min-height: 18px; }
 
   /* ========== 主界面 ========== */
-  #app { display: none; height: 100%; }
+  #app { display: none; height: 100%; position: relative; }
   #app.show { display: flex; }
 
   #sidebar {
@@ -763,15 +763,14 @@
 })();
 
 /* ---------- 右侧对话导航 ---------- */
-#chat { position: relative; }
 .msg-index {
   position: absolute;
-  right: 4px;
+  right: 6px;
   left: auto;
   top: 50%;
   transform: translateY(-50%);
   max-height: 70vh;
-  width: 14px;
+  width: 16px;
   z-index: 70;
   display: flex;
   align-items: center;
@@ -916,7 +915,8 @@
         </div>
       </div>
     </div>
-    <div id="chat"><div class="chat-inner" id="chatInner"></div><div class="msg-index" id="msgIndex"><div class="msg-index-inner" id="msgIndexInner"></div></div></div>
+    <div id="chat"><div class="chat-inner" id="chatInner"></div></div>
+    <div class="msg-index" id="msgIndex"><div class="msg-index-inner" id="msgIndexInner"></div></div>
     <div class="history-pop" id="historyPop"></div>
     <div id="composer">
       <div class="composer-inner">

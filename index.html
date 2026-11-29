@@ -4234,7 +4234,7 @@ function repairFences(t) {
   var prev;
 
   // A) 空围栏 + 紧随其后的 lang:file 行  → 合并成正确的代码块开头
-  var reA = new RegExp(atob("YGBgW15cbl0qXG5gYGBcbihbXlxuXSpbOi5dW15cbl0qKVxu"), "g");
+  var reA = new RegExp(atob("YGBgW15cbl0qXG5gYGBcbigoPzpweXRob258cHl8cHkzfGJhc2h8c2h8c2hlbGx8enNofGpzfGphdmFzY3JpcHR8dHN8dHlwZXNjcmlwdHxjfGNwcHxjY3xofGhwcHxqYXZhfHNxbHxqc29ufHlhbWx8eW1sfGh0bWx8aHRtfGNzc3xzY3NzfHhtbHxtYXJrZG93bnxtZHx0ZXh0fHR4dHxpbml8Y29uZnxjZmd8YmF0fGNtZHxwb3dlcnNoZWxsfHBzMXxnb3xyc3xydXN0fHBocHxyYnxydWJ5fHN3aWZ0fGt0fGtvdGxpbnxjc3xjc2hhcnB8bHVhfHJ8cGVybHxtYWtlZmlsZXxkb2NrZXJmaWxlKXwoPzpbXlxuXSpbOi5cXVteXG5dKikpXG4="), "g");
 
   // B) 相邻的两个围栏（早期续写造成）→ 合成一个
   var reB = /\n`{3}[ \t]*\n`{3}([^\n]*)\n/g;

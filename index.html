@@ -4683,7 +4683,7 @@ async function send() {
 
 /* 提交任务到 Edge Function，然后后台轮询（离线也不中断） */
 
-async function startJob(s) {
+async function startJob(s, mergeInto) {
 
   let bubble = null;
 
@@ -4691,7 +4691,16 @@ async function startJob(s) {
 
   try {
 
-    const msgs = window.__withSystemPrompt ? window.__withSystemPrompt(s.messages) : s.messages;
+    // 续写时临时追加一条指令，不写进会话（用户看不到这条）
+    let srcMsgs = s.messages;
+    if (mergeInto) {
+      srcMsgs = s.messages.concat([{
+        role: "user",
+        content: "继续往下写，直接紧接上一条回复的结尾，不要重复已经写过的任何内容，也不要重新开头。"
+      }]);
+    }
+
+    const msgs = window.__withSystemPrompt ? window.__withSystemPrompt(srcMsgs) : srcMsgs;
 
     const r = await fetch(EDGE_URL + "/chat-stream", {
 
@@ -4739,7 +4748,7 @@ async function startJob(s) {
 
     saveSessions();
 
-    await pollJob(s, jobId, bubble);
+    await pollJob(s, jobId, bubble, mergeInto);
 
   } catch (e) {
 
@@ -4856,7 +4865,7 @@ function renderWithThink(reasoning, text) {
 
 
 
-async function pollJob(s, jobId, bubble) {
+async function pollJob(s, jobId, bubble, mergeInto) {
 
   let lastSeq = 0;
 
@@ -4897,6 +4906,13 @@ async function pollJob(s, jobId, bubble) {
 
   }
 
+  // 续写：复用已有消息，把新内容追加在后面（像官网那样一条完整回复）
+  let baseText = "";
+  if (mergeInto) {
+    partial = mergeInto;
+    baseText = mergeInto.content || "";
+  }
+
   if (!partial) {
 
     partial = { role: "assistant", content: "" };
@@ -4905,12 +4921,15 @@ async function pollJob(s, jobId, bubble) {
 
   }
 
-  partial.content = text;
+  partial.content = baseText + text;
 
   if (!bubble) {
-
-    bubble = addMsgEl("assistant", text);
-
+    if (mergeInto) {
+      // 续写：找到已有的 assistant 气泡复用，避免多出一条
+      const nodes = chatEl.querySelectorAll(".msg.ai");
+      bubble = nodes.length ? nodes[nodes.length - 1] : null;
+    }
+    if (!bubble) bubble = addMsgEl("assistant", text);
   } else {
 
     bubble.className = "msg ai";
@@ -4947,7 +4966,7 @@ async function pollJob(s, jobId, bubble) {
 
         }
 
-        partial.content = text;
+        partial.content = baseText + text;
 
         saveSessions();
 
@@ -4979,7 +4998,7 @@ async function pollJob(s, jobId, bubble) {
 
             bubble.className = "msg ai";
 
-            bubble.innerHTML = renderWithThink(reasoning, text);
+            bubble.innerHTML = renderWithThink(reasoning, baseText + text);
 
           }
 
@@ -5034,29 +5053,24 @@ async function pollJob(s, jobId, bubble) {
         }
       }
 
-      // 被输出上限截断：自动续写（最多 2 次），失败才提示用户
+      // 被输出上限截断：自动续写（最多 2 次），内容接在同一条消息里
       if (truncated && text) {
         if (!s.__autoCont) s.__autoCont = 0;
         if (s.__autoCont < 2) {
           s.__autoCont++;
-          partial.content = text;
+          partial.content = baseText + text;
           s.pending = false;
           s.job_id = null;
           saveSessions();
           sbSave(s);
-          renderChat();
-          // 追加一条「继续」指令，并把已有内容作为上文
-          s.messages.push({
-            role: "user",
-            content: "继续往下写，直接紧接上一条回复的结尾，不要重复已经写过的任何内容，也不要重新开始。"
-          });
-          setTimeout(function () { startJob(s); }, 200);
+          // 200ms 后接着要，结果合并进同一条消息
+          setTimeout(function () { startJob(s, partial); }, 200);
           return;
         }
-        text += String.fromCharCode(10,10) +
+        var done = baseText + text + String.fromCharCode(10,10) +
           "> 已自动续写 2 次仍未写完，发送「继续」可再续。";
-        partial.content = text;
-        if (bubble) bubble.innerHTML = md(text);
+        partial.content = done;
+        if (bubble) bubble.innerHTML = md(done);
       }
 
       // 空回复不留下占位气泡

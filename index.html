@@ -1908,6 +1908,29 @@ async function compressSession(s) {
   }
 }
 
+
+/* ---------- 智能搜索 ---------- */
+let webSearchOn = false;
+
+async function doWebSearch(query) {
+  try {
+    const r = await fetch(EDGE_URL + "/web-search", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SB_KEY,
+        "Authorization": "Bearer " + SB_KEY,
+      },
+      body: JSON.stringify({ query: query }),
+    });
+    if (!r.ok) return [];
+    const data = await r.json();
+    return data.results || [];
+  } catch (e) {
+    return [];
+  }
+}
+
 async function send() {
   const text = inputEl.value.trim();
   if (!text || busy) return;
@@ -1924,7 +1947,24 @@ async function send() {
 
   inputEl.value = ""; autoResize();
 
-  s.messages.push({ role: "user", content: text });
+  let finalText = text;
+  if (webSearchOn) {
+    setBusy(true);
+    if (sendBtn) sendBtn.textContent = "搜索中…";
+    const hits = await doWebSearch(text);
+    if (hits.length) {
+      const ctx = hits.map(function (h, i) {
+        return "[" + (i + 1) + "] " + h.title + "\n" + h.url + "\n" + h.snippet;
+      }).join("\n\n");
+      finalText = "以下是关于「" + text + "」的联网搜索结果，请基于这些资料回答：\n\n" +
+        ctx + "\n\n=====\n\n" + text;
+    } else {
+      finalText = text;
+    }
+    setBusy(false);
+  }
+
+  s.messages.push({ role: "user", content: finalText });
   if (s.title === "新对话") s.title = text.slice(0, 20);
   if (typeof window.__addInputHistory === "function") window.__addInputHistory(text);
   saveSessions();

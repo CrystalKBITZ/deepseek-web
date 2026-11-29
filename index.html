@@ -728,27 +728,28 @@
 
 /* ---------- 右侧对话导航 ---------- */
 .msg-index {
-  position: absolute;
-  right: 6px;
-  top: 70px;
-  bottom: 150px;
-  width: 34px;
-  z-index: 25;
+  position: fixed;
+  right: 0;
+  top: 80px;
+  bottom: 160px;
+  width: 48px;
+  z-index: 60;
   display: flex;
   align-items: stretch;
   justify-content: flex-end;
-  transition: width .18s ease;
+  padding-right: 8px;
+  transition: width .16s ease;
 }
-.msg-index:hover { width: 260px; }
+.msg-index:hover { width: 280px; }
 .msg-index-inner {
-  width: 6px;
+  width: 8px;
   margin-left: auto;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 4px 0;
+  gap: 6px;
+  padding: 6px 0;
   overflow: hidden;
-  transition: width .18s ease;
+  transition: width .16s ease;
 }
 .msg-index:hover .msg-index-inner {
   width: 252px;

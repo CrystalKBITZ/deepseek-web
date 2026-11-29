@@ -130,10 +130,14 @@
     border-right: 1px solid var(--border);
     display: flex; flex-direction: column;
     flex-shrink: 0;
-    transition: margin-left .26s cubic-bezier(.4, 0, .2, 1),
-                background .2s,
-                border-color .26s;
-    will-change: margin-left;
+    transform-origin: left center;
+    transition: margin-left .28s cubic-bezier(.34, 1.2, .64, 1),
+                transform .28s cubic-bezier(.34, 1.2, .64, 1),
+                opacity .2s ease,
+                background .2s;
+    /* transform 触 GPU 合成层，比 width/margin 单独动更顺 */
+    will-change: transform, opacity;
+    backface-visibility: hidden;
   }
   .sidebar-head { padding: 14px 12px 10px; }
   .brand {
@@ -486,7 +490,10 @@
 
 
   #sidebar.collapsed {
-    margin-left: -240px;      /* 平移出屏幕，不重排宽度 */
+    margin-left: -240px;
+    transform: translateX(-6%) scale(.94);   /* 轻微变形 */
+    opacity: 0;
+    pointer-events: none;
     border-right-color: transparent;
   }
   .expand-btn-unused {
@@ -841,6 +848,7 @@
   left: 0;
   right: 0;
   height: 54px;
+  animation: cbSlide .26s cubic-bezier(.34, 1.2, .64, 1);
   padding: 0 14px;
   align-items: center;
   gap: 6px;
@@ -1024,6 +1032,11 @@
 .msg-index, .collapsed-bar { transform: translateZ(0); }
 /* 图片渲染优化 */
 img { image-rendering: auto; }
+
+@keyframes cbSlide {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 </style>
 </head>
 <body>

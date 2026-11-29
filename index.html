@@ -637,6 +637,15 @@
   line-height: 1.55;
   white-space: pre;
 }
+
+.msg-warn {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(255, 180, 0, .18);
+  color: #a06a00;
+  font-size: 12px;
+}
 </style>
 </head>
 <body>
@@ -864,6 +873,11 @@ async function requestReply(s) {
     let buffer = "";
     let full = "";
 
+    // 先塞一条占位消息，边接收边保存，防止刷新/断网丢失
+    const partial = { role: "assistant", content: "" };
+    s.messages.push(partial);
+    let lastPersist = 0;
+
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -881,8 +895,14 @@ async function requestReply(s) {
           if (delta && delta.content) {
             if (full === "") bubble.innerHTML = "";
             full += delta.content;
+            partial.content = full;
             bubble.innerHTML = md(full);
             chatScroll.scrollTop = chatScroll.scrollHeight;
+            const nowTs = Date.now();
+            if (nowTs - lastPersist > 700) {
+              lastPersist = nowTs;
+              saveSessions();   // 只写 localStorage（快），云端结束再存
+            }
           }
         } catch (e) {
         }
@@ -890,17 +910,32 @@ async function requestReply(s) {
     }
 
     if (full) {
-      s.messages.push({ role: "assistant", content: full });
+      partial.content = full;
       s.pending = false;
       saveSessions();
       sbSave(s);
     } else {
+      // 没收到内容：移除占位消息
+      const pi = s.messages.indexOf(partial);
+      if (pi >= 0) s.messages.splice(pi, 1);
       bubble.className = "msg sys";
       bubble.textContent = "没有收到回复内容，请重试";
+      s.pending = false;
+      saveSessions();
     }
   } catch (e) {
-    bubble.className = "msg sys";
-    bubble.textContent = "网络错误：" + e.message;
+    // 出错时保留已收到的部分
+    if (typeof partial !== "undefined" && partial && partial.content) {
+      s.pending = false;
+      saveSessions();
+      sbSave(s);
+      bubble.className = "msg ai";
+      bubble.innerHTML = md(partial.content) +
+        '<div class="msg-warn">（连接中断，已保留已收到的内容）</div>';
+    } else {
+      bubble.className = "msg sys";
+      bubble.textContent = "网络错误：" + e.message;
+    }
   }
   setBusy(false);
 }

@@ -725,6 +725,69 @@
   0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.55); }
   50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
 }
+
+/* ---------- 右侧对话导航 ---------- */
+.msg-index {
+  position: absolute;
+  right: 6px;
+  top: 70px;
+  bottom: 150px;
+  width: 34px;
+  z-index: 25;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  transition: width .18s ease;
+}
+.msg-index:hover { width: 260px; }
+.msg-index-inner {
+  width: 6px;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px 0;
+  overflow: hidden;
+  transition: width .18s ease;
+}
+.msg-index:hover .msg-index-inner {
+  width: 252px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 8px;
+  gap: 2px;
+  overflow-y: auto;
+}
+.msg-index-item {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(128,128,128,.35);
+  cursor: pointer;
+  flex: none;
+  transition: background .12s;
+}
+.msg-index-item:hover { background: #4a6cf7; }
+.msg-index:hover .msg-index-item {
+  height: auto;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-sub);
+  background: transparent;
+  border-radius: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.msg-index:hover .msg-index-item:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.msg-index-item.active { background: #4a6cf7; }
+.msg-index:hover .msg-index-item.active { background: var(--bg-hover); color: #4a6cf7; }
 </style>
 </head>
 <body>
@@ -795,6 +858,7 @@
     </div>
     <div id="chat"><div class="chat-inner" id="chatInner"></div></div>
 <div class="scroll-bottom" id="scrollBottom" title="回到底部">↓</div>
+<div class="msg-index" id="msgIndex"><div class="msg-index-inner" id="msgIndexInner"></div></div>
     <div class="history-pop" id="historyPop"></div>
     <div id="composer">
       <div class="composer-inner">
@@ -1504,8 +1568,10 @@ function renderChat() {
     renderWelcome();
     return;
   }
+  __msgSeq = 0;
   s.messages.forEach(m => addMsgEl(m.role === "user" ? "user" : "assistant", m.content));
   chatScroll.scrollTop = chatScroll.scrollHeight;
+  buildMsgIndex();
 }
 
 /** 新对话时的欢迎页（DeepSeek 首页风格）。 */
@@ -1518,14 +1584,51 @@ function renderWelcome() {
   chatEl.appendChild(box);
 }
 
+let __msgSeq = 0;
+
 function addMsgEl(role, text) {
   const div = document.createElement("div");
   div.className = "msg " + (role === "user" ? "user" : role === "assistant" ? "ai" : "sys");
+  div.dataset.midx = String(__msgSeq++);
   if (role === "assistant") div.innerHTML = md(text);
   else div.textContent = text;
   chatEl.appendChild(div);
   chatScroll.scrollTop = chatScroll.scrollHeight;
   return div;
+}
+
+/* ---------- 右侧对话导航 ---------- */
+function buildMsgIndex() {
+  const wrap = document.getElementById("msgIndexInner");
+  const box = document.getElementById("msgIndex");
+  if (!wrap || !box) return;
+  wrap.innerHTML = "";
+  const s = current();
+  if (!s || !s.messages || !s.messages.length) {
+    box.style.display = "none";
+    return;
+  }
+  box.style.display = "";
+
+  const nodes = chatEl.querySelectorAll(".msg.user, .msg.ai");
+  let userCount = 0;
+  nodes.forEach(function (node) {
+    if (!node.classList.contains("user")) return;
+    userCount++;
+    const item = document.createElement("div");
+    item.className = "msg-index-item";
+    let label = (node.textContent || "").trim().replace(/\s+/g, " ");
+    if (label.length > 26) label = label.slice(0, 26) + "…";
+    item.textContent = label || "（空）";
+    item.title = label;
+    item.dataset.target = node.dataset.midx;
+    item.addEventListener("click", function () {
+      node.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    wrap.appendChild(item);
+  });
+
+  if (!userCount) box.style.display = "none";
 }
 
 function escHtml(t) {

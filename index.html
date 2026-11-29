@@ -733,12 +733,19 @@
 /* ---------- 把"回到底部"按钮对齐到发送键正上方 ---------- */
 function alignScrollBtn() {
   const btn = document.getElementById("scrollBottom");
-  const send = document.getElementById("upBtn");
-  if (!btn || !send) return;
-  const r = send.getBoundingClientRect();
-  if (!r.width) return;
-  const centerX = r.left + r.width / 2;
-  btn.style.left = (centerX - 17) + "px";
+  const box = document.querySelector(".composer-inner");
+  if (!btn) return;
+  // 对齐输入框的水平正中
+  if (box) {
+    const r = box.getBoundingClientRect();
+    if (r.width) {
+      btn.style.left = (r.left + r.width / 2 - 17) + "px";
+      btn.style.right = "auto";
+      return;
+    }
+  }
+  // 兜底：居中
+  btn.style.left = (window.innerWidth / 2 - 17) + "px";
   btn.style.right = "auto";
 }
 window.addEventListener("resize", alignScrollBtn);

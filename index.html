@@ -4324,9 +4324,11 @@ function buildMsgEl(role, text) {
 
   div.dataset.midx = String(__msgSeq++);
 
-  if (role === "assistant") div.innerHTML = md(text);
+  var clean = sanitizeText(text || "");
 
-  else div.textContent = text;
+  if (role === "assistant") div.innerHTML = md(clean);
+
+  else div.textContent = clean;
 
   return div;
 
@@ -5095,15 +5097,16 @@ const C_TEXT = String.fromCharCode(2);
 
 
 function splitChunk(c) {
-
   const v = c || "";
+  const C3 = String.fromCharCode(3);
+  // 正文里可能残留多个前缀标记（一个 chunk 合并了多个 delta），全部清掉
+  const ctrlRe = new RegExp("[" + C_REASON + C_TEXT + C3 + "]", "g");
 
-  if (v.startsWith(C_REASON)) return { kind: "reason", body: v.slice(1) };
+  if (v.startsWith(C_REASON)) return { kind: "reason", body: v.slice(1).replace(ctrlRe, "") };
+  if (v.startsWith(C_TEXT)) return { kind: "text", body: v.slice(1).replace(ctrlRe, "") };
+  if (v.startsWith(C3)) return { kind: "meta", body: v.slice(1).replace(ctrlRe, "") };
 
-  if (v.startsWith(C_TEXT)) return { kind: "text", body: v.slice(1) };
-
-  return { kind: "text", body: v };   // 兼容旧数据（无前缀）
-
+  return { kind: "text", body: v.replace(ctrlRe, "") };   // 兼容旧数据（无前缀）
 }
 
 

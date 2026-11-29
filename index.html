@@ -1726,7 +1726,7 @@ async function pollJob(s, jobId, bubble) {
 
   let idle = 0;
   while (true) {
-    await sleep(800);
+    await sleep(250);
     let added = 0;
     try {
       const chunks = await fetchChunks(jobId, lastSeq);
@@ -1776,11 +1776,11 @@ async function pollJob(s, jobId, bubble) {
     else idle = 0;
 
     // 连续 120 次（约 96 秒）无进展，提示但不放弃
-    if (idle === 120) {
+    if (idle === 380) {
       bubble.className = "msg ai";
       bubble.innerHTML = md(text) + '<div class="msg-warn">（生成较慢，仍在后台进行，可以刷新页面稍后回来查看）</div>';
     }
-    if (idle > 600) {
+    if (idle > 2000) {
       s.pending = false;
       saveSessions();
       return;

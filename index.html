@@ -2622,7 +2622,8 @@ window.__withSystemPrompt = function (msgs) {
     // 智能搜索：当前 API 不支持联网，给出提示
     if (searchBtn) {
       searchBtn.addEventListener("click", function () {
-        alert("DeepSeek API 目前不支持联网搜索。\n\n需要的话我可以接一个免费的搜索服务（如 DuckDuckGo）把结果拼进上下文，但会增加一次网络请求。");
+        webSearchOn = !webSearchOn;
+        searchBtn.classList.toggle("on", webSearchOn);
       });
     }
   });

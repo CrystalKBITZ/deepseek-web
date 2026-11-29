@@ -670,6 +670,43 @@
   word-break: break-word;
   opacity: .85;
 }
+
+.think-box { margin-bottom: 8px; }
+.think-head {
+  font-size: 13px;
+  opacity: .7;
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.think-head.think-done { opacity: .55; }
+.think-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #4a6cf7;
+  animation: thinkPulse 1.2s ease-in-out infinite;
+}
+.think-dot.done { animation: none; background: #9aa0a6; }
+@keyframes thinkPulse {
+  0%, 100% { opacity: .3; transform: scale(.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+.think-body {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-left: 2px solid rgba(74,108,247,.35);
+  background: rgba(127,127,127,.05);
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: inherit;
+  opacity: .75;
+  white-space: pre-wrap;
+  max-height: 320px;
+  overflow: auto;
+}
 </style>
 </head>
 <body>
@@ -902,6 +939,18 @@ async function requestReply(s) {
     s.messages.push(partial);
     let lastPersist = 0;
 
+    // 思考动画
+    let reasoning = "";
+    let thinkStart = 0;
+    let thinkTimer = null;
+    bubble.innerHTML = '<div class="think-box"><div class="think-head"><span class="think-dot"></span>深度求索中，用时 0 秒…</div><div class="think-body" style="display:none"></div></div>';
+
+    function paintThink() {
+      const secs = thinkStart ? Math.floor((Date.now() - thinkStart) / 1000) : 0;
+      const head = bubble.querySelector(".think-head");
+      if (head) head.innerHTML = '<span class="think-dot"></span>深度求索中，用时 ' + secs + ' 秒…';
+    }
+
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -916,12 +965,33 @@ async function requestReply(s) {
         try {
           const obj = JSON.parse(payload);
           const delta = obj.choices && obj.choices[0] && obj.choices[0].delta;
+          if (delta && delta.reasoning_content) {
+            if (!thinkStart) {
+              thinkStart = Date.now();
+              thinkTimer = setInterval(paintThink, 1000);
+            }
+            reasoning += delta.reasoning_content;
+            const tb = bubble.querySelector(".think-body");
+            if (tb) { tb.style.display = ""; tb.textContent = reasoning; }
+            paintThink();
+          }
           if (delta && delta.content) {
-            if (full === "") bubble.innerHTML = "";
+            if (full === "" && !thinkStart) bubble.innerHTML = "";
             full += delta.content;
             partial.content = full;
             bubble.innerHTML = md(full);
             chatScroll.scrollTop = chatScroll.scrollHeight;
+            if (thinkTimer) { clearInterval(thinkTimer); thinkTimer = null; }
+            const headEl = bubble.querySelector(".think-head");
+            if (headEl) {
+              const secs = thinkStart ? Math.floor((Date.now() - thinkStart) / 1000) : 0;
+              headEl.classList.add("think-done");
+              headEl.innerHTML = '<span class="think-dot done"></span>已深度思考（用时 ' + secs + ' 秒）';
+              headEl.onclick = function () {
+                const tb = bubble.querySelector(".think-body");
+                if (tb) tb.style.display = tb.style.display === "none" ? "" : "none";
+              };
+            }
             const nowTs = Date.now();
             if (nowTs - lastPersist > 700) {
               lastPersist = nowTs;

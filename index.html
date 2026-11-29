@@ -4155,9 +4155,21 @@ function sanitizeText(t) {
   return out;
 }
 
+/* 历史数据里可能有连续重复的代码围栏（早期续写造成），渲染前先修一遍 */
+function repairFences(t) {
+  if (!t) return t;
+  var prev;
+  var re = /\n`{3}[ \t]*\n`{3}([^\n]*)\n/g;
+  do {
+    prev = t;
+    t = t.replace(re, "\n```$1\n");
+  } while (t !== prev);
+  return t;
+}
+
 function md(text) {
 
-  text = sanitizeText(text);
+  text = repairFences(sanitizeText(text));
 
   let out = "";
 

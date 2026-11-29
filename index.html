@@ -5370,7 +5370,26 @@ function syncChip() {
 
   modelList.querySelectorAll(".pop-opt").forEach(el => {
 
+  var lastM = "";
+  try { lastM = localStorage.getItem("ds_last_model") || ""; } catch (e) {}
+  var mopts = Array.prototype.slice.call(modelList.querySelectorAll(".pop-opt"));
+  if (lastM) {
+    var li = -1;
+    for (var q = 0; q < mopts.length; q++) {
+      if (mopts[q].dataset.model === lastM) { li = q; break; }
+    }
+    if (li > 0) {
+      var pick = mopts[li];
+      modelList.insertBefore(pick, modelList.firstChild);
+      mopts.splice(li, 1);
+      mopts.unshift(pick);
+    }
+  }
+  mopts.forEach(function (el) {
     el.classList.toggle("active", el.dataset.model === model);
+    if (el.dataset.model === lastM && el.dataset.model !== model) el.classList.add("last-used");
+    else el.classList.remove("last-used");
+  });
 
   });
 

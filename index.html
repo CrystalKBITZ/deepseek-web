@@ -130,7 +130,10 @@
     border-right: 1px solid var(--border);
     display: flex; flex-direction: column;
     flex-shrink: 0;
-    transition: background .2s;
+    transition: margin-left .26s cubic-bezier(.4, 0, .2, 1),
+                background .2s,
+                border-color .26s;
+    will-change: margin-left;
   }
   .sidebar-head { padding: 14px 12px 10px; }
   .brand {
@@ -483,9 +486,8 @@
 
 
   #sidebar.collapsed {
-    width: 0;
-    overflow: hidden;
-    border-right: none;
+    margin-left: -240px;      /* 平移出屏幕，不重排宽度 */
+    border-right-color: transparent;
   }
   .expand-btn-unused {
     position: absolute;
@@ -1007,6 +1009,21 @@
   padding: 0;
 }
 .attach-chip .rm:hover { color: #e5484d; }
+
+/* ---------- Win7 / 低配性能优化 ---------- */
+/* backdrop-filter 在 Win7 Chrome 上是性能杀手，不支持时自动降级 */
+@supports not (backdrop-filter: blur(1px)) {
+  .composer-inner { background: var(--bg-card) !important; }
+  .msg-index-panel { background: var(--bg-card) !important; }
+}
+/* 减少阴影重绘 */
+.composer-inner { box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+.msg { will-change: auto; }
+.code-block { box-shadow: none; }
+/* 关闭不必要的合成层 */
+.msg-index, .collapsed-bar { transform: translateZ(0); }
+/* 图片渲染优化 */
+img { image-rendering: auto; }
 </style>
 </head>
 <body>
@@ -1345,7 +1362,7 @@ async function requestReply(s) {
               };
             }
             const nowTs = Date.now();
-            if (nowTs - lastPersist > 700) {
+            if (nowTs - lastPersist > 1500) {
               lastPersist = nowTs;
               saveSessions();   // 只写 localStorage（快），云端结束再存
             }
@@ -1727,7 +1744,7 @@ async function decryptKey(password, payloadB64) {
     "raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveKey"]
   );
   const key = await crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations: 70000, hash: "SHA-256" },
     baseKey,
     { name: "AES-GCM", length: 256 },
     false,
@@ -2462,7 +2479,7 @@ async function pollJob(s, jobId, bubble) {
   let idle = 0;
   const startedAt = Date.now();
   while (true) {
-    await sleep(250);
+    await sleep(400);
     let added = 0;
     try {
       const chunks = await fetchChunks(jobId, lastSeq);
@@ -2483,8 +2500,13 @@ async function pollJob(s, jobId, bubble) {
         }
         if (bubble) {
           window.__thinkSecs = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-          bubble.className = "msg ai";
-          bubble.innerHTML = renderWithThink(reasoning, text);
+          // 内容没变就不重绘（省 CPU）
+          var sig = reasoning.length + "|" + text.length;
+          if (bubble.__lastSig !== sig) {
+            bubble.__lastSig = sig;
+            bubble.className = "msg ai";
+            bubble.innerHTML = renderWithThink(reasoning, text);
+          }
         }
         // 只在用户本来就贴着底部时才自动跟随，避免打断往上翻
         const nearBottom = (chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight) < 120;

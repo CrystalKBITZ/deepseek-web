@@ -755,6 +755,57 @@
 
 
 
+
+/* ---------- 会话项 ⋯ 菜单 ---------- */
+.session { position: relative; }
+.session .more {
+  opacity: 0;
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px; height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity .12s, background .12s;
+}
+.session:hover .more { opacity: 1; }
+.session .more:hover { background: var(--bg-hover); color: var(--text); }
+
+.session-menu {
+  position: fixed;
+  z-index: 200;
+  width: 170px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 36px rgba(0,0,0,.16);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  transition: background .12s;
+}
+.menu-row:hover { background: var(--bg-hover); }
+.menu-row.danger { color: #e5484d; }
+.menu-row.danger:hover { background: rgba(229,72,77,.10); }
+.menu-icon { width: 16px; text-align: center; flex: none; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -1481,29 +1532,111 @@ const chatScroll = document.getElementById("chat");
 
 function renderSessions() {
   sessionsEl.innerHTML = "";
-  sessions.forEach(s => {
+  // 置顶的排前面
+  const ordered = sessions.slice();
+  const sorted = ordered.sort(function (a, b) {
+    const pa = a.pinned ? 1 : 0, pb = b.pinned ? 1 : 0;
+    return pb - pa;
+  });
+
+  sorted.forEach(s => {
     const d = document.createElement("div");
-    d.className = "session" + (s.id === currentId ? " active" : "");
+    d.className = "session" + (s.id === currentId ? " active" : "") + (s.pinned ? " pinned" : "");
+
     const t = document.createElement("span");
-    t.textContent = s.title || "新对话";
-    const del = document.createElement("button");
-    del.className = "del";
-    del.textContent = "×";
-    del.onclick = function (e) {
+    t.textContent = (s.pinned ? "📌 " : "") + (s.title || "新对话");
+
+    const more = document.createElement("button");
+    more.className = "more";
+    more.textContent = "⋯";
+    more.title = "更多";
+    more.onclick = function (e) {
       e.stopPropagation();
-      sessions = sessions.filter(x => x.id !== s.id);
-      if (currentId === s.id) currentId = sessions.length ? sessions[0].id : null;
-      saveSessions();
-      sbDelete(s.id);
-      renderSessions(); renderChat();
+      showSessionMenu(s, more);
     };
-    d.appendChild(t); d.appendChild(del);
+
+    d.appendChild(t);
+    d.appendChild(more);
     d.onclick = function () {
       currentId = s.id;
       renderSessions(); renderChat();
-        };
+    };
     sessionsEl.appendChild(d);
   });
+}
+
+/* ---------- 会话操作菜单 ---------- */
+function showSessionMenu(session, anchor) {
+  document.querySelectorAll(".session-menu").forEach(x => x.remove());
+
+  const menu = document.createElement("div");
+  menu.className = "session-menu";
+
+  const rows = [
+    { icon: "✏️", label: "重命名", fn: function () { renameSession(session); } },
+    { icon: session.pinned ? "📌" : "📍", label: session.pinned ? "取消置顶" : "置顶", fn: function () { togglePin(session); } },
+    { icon: "🗑️", label: "删除", fn: function () { deleteSession(session); }, danger: true }
+  ];
+
+  rows.forEach(function (it) {
+    const row = document.createElement("div");
+    row.className = "menu-row" + (it.danger ? " danger" : "");
+    const ic = document.createElement("span");
+    ic.className = "menu-icon";
+    ic.textContent = it.icon;
+    const lb = document.createElement("span");
+    lb.textContent = it.label;
+    row.appendChild(ic);
+    row.appendChild(lb);
+    row.onclick = function (e) {
+      e.stopPropagation();
+      menu.remove();
+      it.fn();
+    };
+    menu.appendChild(row);
+  });
+
+  document.body.appendChild(menu);
+
+  const r = anchor.getBoundingClientRect();
+  const mw = 170;
+  let left = r.left;
+  if (left + mw > window.innerWidth - 12) left = window.innerWidth - mw - 12;
+  menu.style.left = left + "px";
+  menu.style.top = (r.bottom + 6) + "px";
+
+  setTimeout(function () {
+    document.addEventListener("click", function () { menu.remove(); }, { once: true });
+  }, 0);
+}
+
+function renameSession(s) {
+  const cur = s.title || "新对话";
+  const v = prompt("重命名对话", cur);
+  if (v === null) return;
+  const t = v.trim();
+  if (!t) return;
+  s.title = t;
+  saveSessions();
+  sbSave(s);
+  renderSessions();
+}
+
+function togglePin(s) {
+  s.pinned = !s.pinned;
+  saveSessions();
+  sbSave(s);
+  renderSessions();
+}
+
+function deleteSession(s) {
+  if (!confirm("确定删除「" + (s.title || "新对话") + "」吗？")) return;
+  sessions = sessions.filter(x => x.id !== s.id);
+  if (currentId === s.id) currentId = sessions.length ? sessions[0].id : null;
+  saveSessions();
+  sbDelete(s.id);
+  renderSessions();
+  renderChat();
 }
 
 function renderChat() {

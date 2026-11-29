@@ -4282,6 +4282,12 @@ function repairFences(t) {
     t = t.replace(reB, "\n```$1\n");
   } while (t !== prev);
 
+  // D) 代码块里只有一行 markdown 标题 → 把标题提到块外面
+  t = t.replace(new RegExp(atob("YGBgW15cbl0qXG4oI3sxLDZ9IFteXG5dKylcbmBgYFsgXHRdKlxu"), "g"), "$1\n");
+
+  // E) 孤立的 lang:file 行（前后都是空行）→ 提升成代码块开头
+  t = t.replace(new RegExp(atob("KF58XG5cbikoW2Etel17MiwxMn06W0EtWmEtejAtOV8uXC1dKylcbig/PVsjYS16QS1aX10p"), "g"), "$1```$2\n");
+
   // C) 清掉残留的空代码块
   t = t.replace(/```[^\n]*\n[ \t]*```[ \t]*\n/g, "");
 

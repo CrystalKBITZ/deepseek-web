@@ -5377,7 +5377,7 @@ async function pollJob(s, jobId, bubble, mergeInto) {
           s.pending = false;
           s.job_id = null;
           saveSessions();
-          sbSave(s);
+          // 续写中间不传云端，最后完成时统一存（省流量）
           // 200ms 后接着要，结果合并进同一条消息
           setTimeout(function () { startJob(s, partial); }, 200);
           return;

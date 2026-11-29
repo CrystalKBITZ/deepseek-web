@@ -597,6 +597,46 @@
     .popover { width: calc(100vw - 24px); }
     .welcome h2 { font-size: 21px; }
   }
+
+/* ---------- 代码块 + 下载 ---------- */
+.code-block {
+  margin: 10px 0;
+  border: 1px solid rgba(128,128,128,.25);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(127,127,127,.06);
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(127,127,127,.10);
+  border-bottom: 1px solid rgba(128,128,128,.2);
+  font-size: 12px;
+}
+.code-name { flex: 1; opacity: .75; font-family: ui-monospace, Consolas, monospace; }
+.dl-btn, .cp-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  background: #4a6cf7;
+  color: #fff;
+}
+.cp-btn { background: rgba(127,127,127,.25); color: inherit; }
+.dl-btn:hover { filter: brightness(1.1); }
+.cp-btn:hover { background: rgba(127,127,127,.4); }
+.code-body {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre;
+}
 </style>
 </head>
 <body>
@@ -802,7 +842,7 @@ async function requestReply(s) {
       },
       body: JSON.stringify({
         model: s.model || "deepseek-flash",
-        messages: s.messages,
+        messages: window.__withSystemPrompt ? window.__withSystemPrompt(s.messages) : s.messages,
         stream: true,
         effort: effortLevel
       })
@@ -1227,13 +1267,81 @@ function addMsgEl(role, text) {
   return div;
 }
 
-function md(text) {
-  let esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  esc = esc.replace(/```([\s\S]*?)```/g, (m, c) => "<pre>" + c.replace(/^\n/, "") + "</pre>");
-  esc = esc.replace(/`([^`]+)`/g, "<code>$1</code>");
-  esc = esc.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  return esc;
+function escHtml(t) {
+  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+
+let __fileStore = [];
+
+function md(text) {
+  let out = "";
+  let rest = text;
+  const fence = /```([^\n]*)\n([\s\S]*?)```/;
+
+  while (true) {
+    const m = rest.match(fence);
+    if (!m) {
+      out += inlineMd(escHtml(rest));
+      break;
+    }
+    out += inlineMd(escHtml(rest.slice(0, m.index)));
+
+    const info = (m[1] || "").trim();
+    const body = m[2];
+    let fname = "";
+    let lang = "";
+    if (info.includes(":")) {
+      const parts = info.split(":");
+      lang = parts[0].trim();
+      fname = parts.slice(1).join(":").trim();
+    } else if (/\.\w+$/.test(info)) {
+      fname = info;
+    } else {
+      lang = info;
+    }
+
+    const idx = __fileStore.push({ name: fname, code: body }) - 1;
+    const label = fname || (lang ? lang + " 代码" : "代码");
+
+    out += '<div class="code-block">' +
+      '<div class="code-head"><span class="code-name">' + escHtml(label) + '</span>' +
+      '<button class="dl-btn" data-idx="' + idx + '">下载</button>' +
+      '<button class="cp-btn" data-idx="' + idx + '">复制</button>' +
+      '</div><pre class="code-body">' + escHtml(body) + '</pre></div>';
+
+    rest = rest.slice(m.index + m[0].length);
+  }
+  return out;
+}
+
+function inlineMd(s) {
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/\n/g, "<br>");
+  return s;
+}
+
+document.addEventListener("click", function (e) {
+  const btn = e.target.closest(".dl-btn, .cp-btn");
+  if (!btn) return;
+  const item = __fileStore[+btn.dataset.idx];
+  if (!item) return;
+  if (btn.classList.contains("dl-btn")) {
+    const blob = new Blob([item.code], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = item.name || "download.txt";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  } else {
+    navigator.clipboard.writeText(item.code).then(function () {
+      const t = btn.textContent;
+      btn.textContent = "已复制";
+      setTimeout(function () { btn.textContent = t; }, 1200);
+    });
+  }
+});
 
 /* ---------- 发送 ---------- */
 const inputEl = document.getElementById("input");
@@ -1725,6 +1833,29 @@ if (sessionStorage.getItem("ds_logged") === "1") {
     loginEl.classList.remove("hidden");
   }
 }
+
+/* 系统提示：让 AI 用 ```语言:文件名 输出文件，方便网页直接下载 */
+window.__withSystemPrompt = function (msgs) {
+  const sys = {
+    role: "system",
+    content: [
+      "当用户要求你写文件（代码、文档、配置、剧本等）时，请用如下格式输出每个文件：",
+      "",
+      "```语言:文件名",
+      "文件完整内容",
+      "```",
+      "",
+      "例如：",
+      "```python:main.py",
+      'print("hello")',
+      "```",
+      "",
+      "这样用户可以在网页上直接点击按钮下载。",
+      "如果只是普通代码片段（不是完整文件），用 ```语言 即可，不要写文件名。"
+    ].join("\n")
+  };
+  return [sys].concat(msgs || []);
+};
 </script>
 </body>
 </html>

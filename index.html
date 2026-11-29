@@ -730,9 +730,11 @@
 .msg-index {
   position: fixed;
   right: 0;
-  top: 90px;
-  bottom: 170px;
-  width: 14px;                 /* 只有最右边一条，鼠标自然经过才会碰到 */
+  top: 50%;
+  transform: translateY(-50%);
+  height: 62vh;
+  max-height: 520px;
+  width: 16px;
   z-index: 60;
   pointer-events: auto;
 }
@@ -741,11 +743,12 @@
   right: 6px;
   top: 0;
   bottom: 0;
-  width: 8px;
+  width: 13px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 0;
+  justify-content: center;
+  gap: 9px;
+  padding: 0;
   overflow: hidden;
   border-radius: 10px;
   transition: width .2s cubic-bezier(.4,0,.2,1),
@@ -766,18 +769,24 @@
   display: block;
   height: 3px;
   min-height: 3px;
-  border-radius: 2px;
-  background: rgba(128,128,128,.35);
+  width: 7px;
+  margin-left: auto;
+  border-radius: 2px 0 0 2px;    /* 右端贴边，左端圆角 → 像从边缘凸出 */
+  background: rgba(128,128,128,.38);
   cursor: pointer;
   flex: none;
-  transition: background .12s;
+  transition: background .14s, width .14s;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   box-sizing: border-box;
 }
-.msg-index-item:hover { background: #4a6cf7; }
-.msg-index-item.active { background: #4a6cf7; }
+.msg-index-item:hover { background: #4a6cf7; width: 11px; }
+.msg-index-item.active {
+  background: #4a6cf7;
+  width: 13px;                    /* 当前项更长 = 往外凸 */
+  box-shadow: 0 0 0 1px rgba(74,108,247,.18);
+}
 .msg-index:hover .msg-index-item {
   height: auto;
   min-height: 0;
@@ -1637,6 +1646,32 @@ function buildMsgIndex() {
   });
 
   if (!userCount) box.style.display = "none";
+
+  updateActiveIndex();
+}
+
+/* 滚动时高亮"当前正在看的那条" */
+function updateActiveIndex() {
+  const items = document.querySelectorAll(".msg-index-item");
+  if (!items.length) return;
+  const nodes = chatEl.querySelectorAll(".msg.user");
+  if (!nodes.length) return;
+
+  const top = chatScroll.scrollTop + 80;
+  let best = 0;
+  nodes.forEach(function (n, i) {
+    if (n.offsetTop <= top) best = i;
+  });
+  items.forEach(function (it, i) {
+    it.classList.toggle("active", i === best);
+  });
+}
+
+if (typeof chatScroll !== "undefined" && chatScroll) {
+  chatScroll.addEventListener("scroll", function () {
+    if (updateActiveIndex._t) cancelAnimationFrame(updateActiveIndex._t);
+    updateActiveIndex._t = requestAnimationFrame(updateActiveIndex);
+  }, { passive: true });
 }
 
 function escHtml(t) {

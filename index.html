@@ -2520,7 +2520,11 @@ function savePins() {
 function applyPins(list) {
   var m = {};
   try { m = JSON.parse(localStorage.getItem("ds_pins") || "{}"); } catch (e) {}
-  (list || []).forEach(function (x) { if (m[x.id]) x.pinned = true; });
+  (list || []).forEach(function (x) {
+    if (m[x.id]) x.pinned = true;          // 本地有就置顶
+    if (x.pinned) m[x.id] = 1;             // 云端有也补进本地
+  });
+  try { localStorage.setItem("ds_pins", JSON.stringify(m)); } catch (e) {}
   return list;
 }
 
@@ -2550,7 +2554,9 @@ async function sbLoadAll() {
 
       messages: row.messages || [],
 
-      updated_at: row.updated_at || null
+      updated_at: row.updated_at || null,
+
+      pinned: row.pinned === true
 
     }));
 
@@ -2587,6 +2593,8 @@ async function sbSave(session) {
         title: session.title,
 
         model: session.model,
+
+        pinned: !!session.pinned,
 
         messages: session.messages,
 

@@ -5299,6 +5299,20 @@ async function pollJob(s, jobId, bubble) {
 
       s.job_id = null;
 
+      // 检测异常结束：结尾既不是标点也不像完整代码块
+      if (!truncated && text && text.trim()) {
+        var tailStr = text.trim();
+        var lastCh = tailStr.slice(-1);
+        var completePunct = /[。！？.!?)）】"'`~:：;；,，>\-]/.test(lastCh);
+        var closesCode = tailStr.indexOf("```") >= 0 && (tailStr.split("```").length % 2 === 1);
+        var endsCode = tailStr.charAt(tailStr.length - 1) === "`";
+        if (!completePunct && !closesCode && !endsCode) {
+          text += String.fromCharCode(10,10) + "> ⏸ 回复在句子中间结束了（上游连接中断），发送「继续」可接着写。";
+          partial.content = text;
+          if (bubble) bubble.innerHTML = md(text);
+        }
+      }
+
       // 被输出上限截断时提示用户
       if (truncated && text) {
         text += String.fromCharCode(10,10) + "> 回复达到输出上限被截断，发送「继续」可接着生成。";

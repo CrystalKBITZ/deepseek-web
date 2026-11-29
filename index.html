@@ -4346,7 +4346,7 @@ function md(text) {
 
   let rest = text;
 
-  const fence = /```([^\n]*)\n([\s\S]*?)```/;
+  const fence = /```([^\n]*)\n([\s\S]*?)(?:```|$)/;
 
 
 
@@ -4840,6 +4840,22 @@ async function send() {
     finalText = "> " + quotedLines + "\n\n" + finalText;
     __quoted = null;
     if (window.__renderQuote) window.__renderQuote();
+  }
+
+  // 用户说「继续」时，明确提示模型接着上次往下写，避免从头重复
+  var __contWords = /^(继续|接着|继续写|接着写|go on|continue)[。.!！]*$/i;
+  if (__contWords.test(text.trim())) {
+    var prevAi = null;
+    for (var pi = s.messages.length - 1; pi >= 0; pi--) {
+      if (s.messages[pi].role === "assistant" && (s.messages[pi].content || "").trim()) {
+        prevAi = s.messages[pi].content;
+        break;
+      }
+    }
+    if (prevAi) {
+      var tail = prevAi.slice(-300);
+      finalText = finalText + "\n\n（请从上一条回复中断的地方继续，紧接以下内容的结尾往下写，不要重复已经输出过的任何部分。上一条结尾是：……" + tail + "）";
+    }
   }
 
   if (__attachments.length) {

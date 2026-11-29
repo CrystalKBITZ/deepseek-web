@@ -3503,7 +3503,44 @@ function timeGroup(session) {
 
 
 
-  document.addEventListener("click", function (e) {
+  /* 从整个会话收集同名代码块并合并（分段/续写的代码能拼成一份） */
+function collectFileFromSession(name) {
+  if (!name) return null;
+  const s = current();
+  if (!s || !s.messages) return null;
+  const parts = [];
+  const re = /```([^\n]*)\n([\s\S]*?)(?:```|$)/g;
+  for (let i = 0; i < s.messages.length; i++) {
+    const m = s.messages[i];
+    if (m.role !== "assistant") continue;
+    const txt = m.content || "";
+    let mm;
+    re.lastIndex = 0;
+    while ((mm = re.exec(txt)) !== null) {
+      const info = (mm[1] || "").trim();
+      let fn2 = "";
+      if (info.indexOf(":") >= 0) {
+        fn2 = info.split(":").slice(1).join(":").trim();
+      } else if (/\.\w+$/.test(info)) {
+        fn2 = info;
+      }
+      if (fn2 === name && mm[2]) parts.push(mm[2]);
+    }
+  }
+  if (!parts.length) return null;
+  // 合并并去重：新片段已包含在旧内容里的跳过，反之替换
+  let merged = "";
+  for (let i = 0; i < parts.length; i++) {
+    const seg = parts[i];
+    if (!merged) { merged = seg; continue; }
+    if (merged.indexOf(seg) >= 0) continue;
+    if (seg.indexOf(merged) >= 0) { merged = seg; continue; }
+    merged += seg;
+  }
+  return merged;
+}
+
+document.addEventListener("click", function (e) {
 
     if (!pop.contains(e.target) && e.target !== input) hide();
 
@@ -4476,9 +4513,14 @@ document.addEventListener("click", function (e) {
 
   if (btn.classList.contains("dl-btn")) {
 
+    // 优先取整个会话里同名代码块合并后的完整内容
+    var mergedCode = collectFileFromSession(item.name);
+    var finalCode = mergedCode || item.code;
+
+
     // 加 UTF-8 BOM，否则 Windows 记事本按 GBK 打开会中文乱码
     var BOM = String.fromCharCode(0xFEFF);
-    var blob = new Blob([BOM + item.code], { type: "text/plain;charset=utf-8" });
+    var blob = new Blob([BOM + finalCode], { type: "text/plain;charset=utf-8" });
 
     const a = document.createElement("a");
 
@@ -4494,7 +4536,7 @@ document.addEventListener("click", function (e) {
 
   } else {
 
-    navigator.clipboard.writeText(item.code).then(function () {
+    navigator.clipboard.writeText((typeof finalCode !== "undefined" ? finalCode : item.code)).then(function () {
 
       const t = btn.textContent;
 

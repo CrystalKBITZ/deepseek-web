@@ -4082,12 +4082,23 @@ let __msgSeq = 0;
 function joinContinuation(base, add) {
   if (!base) return add || "";
   if (!add) return base;
+
+  // 1) 去掉与新内容重叠的尾部（模型常常重复已写过的几行）
+  var maxOv = Math.min(600, base.length, add.length);
+  for (var k = maxOv; k >= 30; k--) {
+    if (base.slice(-k) === add.slice(0, k)) {
+      add = add.slice(k);
+      break;
+    }
+  }
+
+  // 2) 上文停在未闭合代码块里时，剥掉新内容开头的围栏行
   var fencesInBase = (base.match(/```/g) || []).length;
   if (fencesInBase % 2 === 1) {
-    // 上文停在未闭合代码块里：去掉新内容开头的 ``` 行
     var m = add.match(/^\s*```[^\n]*\n/);
-    if (m) return base + add.slice(m[0].length);
+    if (m) add = add.slice(m[0].length);
   }
+
   return base + add;
 }
 
@@ -5205,7 +5216,7 @@ async function pollJob(s, jobId, bubble, mergeInto) {
         if (text.length < 60) s.__stalled = (s.__stalled || 0) + 1;
         else s.__stalled = 0;
 
-        var MAX_CONT = 12;
+        var MAX_CONT = 6;
         if (s.__autoCont < MAX_CONT && (s.__stalled || 0) < 2) {
           s.__autoCont++;
           partial.content = joinContinuation(baseText, text);

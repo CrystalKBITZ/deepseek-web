@@ -1101,6 +1101,8 @@ img { image-rendering: auto; }
         <div class="pop-sub" id="modelList">
           <div class="pop-opt active" data-model="deepseek-flash">DeepSeek-V4.1-Flash</div>
           <div class="pop-opt" data-model="deepseek-v4-pro">DeepSeek-V4-Pro</div>
+          <div class="pop-opt free" data-model="glm-4-flash">GLM-4-Flash · 免费</div>
+          <div class="pop-opt free" data-model="glm-4-air">GLM-4-Air · 免费额度</div>
         </div>
       </div>
       <div class="pop-divider"></div>
@@ -1952,6 +1954,7 @@ function addSessionRow(s, groupTitle) {
     }
     currentId = s.id;
     renderSessions(); renderChat();
+    if (typeof updateBalanceVisibility === "function") updateBalanceVisibility();
   };
 
   sessionsEl.appendChild(d);
@@ -2577,8 +2580,10 @@ if (sendBtn) sendBtn.onclick = send;
 
 /* ---------- 模型与推理等级 ---------- */
 const MODEL_META = {
-  "deepseek-flash": { name: "DeepSeek-V4.1-Flash", ctx: "1017" },
-  "deepseek-v4-pro": { name: "DeepSeek-V4-Pro", ctx: "1017" }
+  "deepseek-flash": { name: "DeepSeek-V4.1-Flash", ctx: "1017", provider: "deepseek", paid: true },
+  "deepseek-v4-pro": { name: "DeepSeek-V4-Pro", ctx: "1017", provider: "deepseek", paid: true },
+  "glm-4-flash": { name: "GLM-4-Flash", ctx: "128K", provider: "glm", paid: false },
+  "glm-4-air": { name: "GLM-4-Air", ctx: "128K", provider: "glm", paid: false }
 };
 let effortLevel = localStorage.getItem("ds_effort") || "low";
 
@@ -2630,6 +2635,8 @@ modelList.querySelectorAll(".pop-opt").forEach(el => {
     if (s) { s.model = el.dataset.model; saveSessions(); }
     modelList.classList.remove("show");
     syncChip();
+    if (typeof updateBalanceVisibility === "function") updateBalanceVisibility();
+    if (typeof refreshBalance === "function") refreshBalance(false);
   };
 });
 
@@ -2782,7 +2789,19 @@ function renderBalance(bal) {
   }
 }
 
+function updateBalanceVisibility() {
+  const s = current();
+  const m = (s && s.model) || "deepseek-flash";
+  const meta = MODEL_META[m] || {};
+  const chip = document.getElementById("balanceChip");
+  if (chip) chip.style.display = meta.paid === false ? "none" : "";
+}
+
 async function refreshBalance(init) {
+  const s0 = current();
+  const m0 = (s0 && s0.model) || "deepseek-flash";
+  const meta0 = MODEL_META[m0] || {};
+  if (meta0.paid === false) { updateBalanceVisibility(); return; }
   const bal = await fetchBalance();
   if (bal !== null) {
     if (init || sessionStartBalance === null) {

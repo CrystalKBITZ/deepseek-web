@@ -1736,10 +1736,19 @@ async function pollJob(s, jobId, bubble) {
       if (chunks && chunks.length) {
         for (const c of chunks) { text += c.content; lastSeq = c.seq + 1; added++; }
         partial.content = text;
-        bubble.className = "msg ai";
-        bubble.innerHTML = md(text);
-        chatScroll.scrollTop = chatScroll.scrollHeight;
         saveSessions();
+        // bubble 可能被 renderChat 重建掉了，检查是否还在文档里
+        if (!bubble || !bubble.isConnected) {
+          renderChat();
+          // 找到最后一条 assistant 对应的元素
+          const nodes = chatEl.querySelectorAll(".msg.ai");
+          bubble = nodes.length ? nodes[nodes.length - 1] : null;
+        }
+        if (bubble) {
+          bubble.className = "msg ai";
+          bubble.innerHTML = md(text);
+        }
+        chatScroll.scrollTop = chatScroll.scrollHeight;
       }
     } catch (e) {}
 
@@ -1750,6 +1759,11 @@ async function pollJob(s, jobId, bubble) {
       partial.content = text;
       s.pending = false;
       s.job_id = null;
+      // 空回复不留下占位气泡
+      if (!text) {
+        const pi = s.messages.indexOf(partial);
+        if (pi >= 0) s.messages.splice(pi, 1);
+      }
       if (job.status === "error" && !text) {
         bubble.className = "msg sys";
         bubble.textContent = "生成失败：" + (job.error || "未知错误");
@@ -1757,6 +1771,7 @@ async function pollJob(s, jobId, bubble) {
       saveSessions();
       sbSave(s);
       renderSessions();
+      renderChat();
       return;
     }
 

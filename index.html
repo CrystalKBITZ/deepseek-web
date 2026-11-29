@@ -738,12 +738,14 @@ function placeMsgIndex() {
   const el = document.getElementById("msgIndex");
   if (!el) return;
   el.style.position = "fixed";
-  el.style.right = "6px";
-  el.style.left = "auto";
+  el.style.left = (window.innerWidth - 22) + "px";   /* 直接用 px 钉在右边 */
+  el.style.right = "auto";
   el.style.top = "50%";
   el.style.transform = "translateY(-50%)";
   el.style.zIndex = "70";
   el.style.pointerEvents = "auto";
+  el.style.display = "block";
+  el.style.background = "transparent";
 }
 placeMsgIndex();
 window.addEventListener("load", placeMsgIndex);
@@ -802,6 +804,7 @@ window.addEventListener("resize", placeMsgIndex);
   pointer-events: auto;
   width: 13px;
   height: auto;
+  background: transparent;
   display: flex;
   flex-direction: column;
   gap: 9px;

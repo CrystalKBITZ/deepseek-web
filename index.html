@@ -3434,7 +3434,10 @@ function syncCurrent() {
 
 function newSession() {
 
-  const s = { id: "s" + Date.now(), title: "新对话", messages: [], model: "deepseek-flash", updated_at: new Date().toISOString() };
+  var lastModel = "deepseek-flash";
+  try { lastModel = localStorage.getItem("ds_last_model") || "deepseek-flash"; } catch (e) {}
+  if (!MODEL_META[lastModel]) lastModel = "deepseek-flash";
+  const s = { id: "s" + Date.now(), title: "新对话", messages: [], model: lastModel, updated_at: new Date().toISOString() };
 
   sessions.unshift(s);
 
@@ -5416,6 +5419,7 @@ modelList.querySelectorAll(".pop-opt").forEach(el => {
     const s = current();
 
     if (s) { s.model = el.dataset.model; saveSessions(); }
+    try { localStorage.setItem("ds_last_model", el.dataset.model); } catch (e) {}
 
     modelList.classList.remove("show");
 

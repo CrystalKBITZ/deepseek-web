@@ -1643,8 +1643,7 @@ async function send() {
 
 /* 提交任务到 Edge Function，然后后台轮询（离线也不中断） */
 async function startJob(s) {
-  const bubble = addMsgEl("assistant", "");
-  bubble.innerHTML = '<div class="think-box"><div class="think-head"><span class="think-dot"></span>已提交，等待响应…</div></div>';
+  let bubble = null;
 
   try {
     const msgs = window.__withSystemPrompt ? window.__withSystemPrompt(s.messages) : s.messages;
@@ -1663,8 +1662,7 @@ async function startJob(s) {
     });
     if (!r.ok) {
       const t = await r.text();
-      bubble.className = "msg sys";
-      bubble.textContent = "提交失败 HTTP " + r.status + "：" + t.slice(0, 200);
+      addMsgEl("sys", "提交失败 HTTP " + r.status + "：" + t.slice(0, 200));
       return;
     }
     const data = await r.json();
@@ -1674,8 +1672,7 @@ async function startJob(s) {
     saveSessions();
     await pollJob(s, jobId, bubble);
   } catch (e) {
-    bubble.className = "msg sys";
-    bubble.textContent = "网络错误：" + e.message;
+    addMsgEl("sys", "网络错误：" + e.message);
   }
 }
 
@@ -2094,6 +2091,13 @@ function enterApp() {
   }, 320);
   // 本地缓存优先（瞬间可见），云端在后台拉取并合并
   loadSessions();
+  // 自愈：清掉内容为空的 assistant 占位（没有正在跑的任务时才清）
+  sessions.forEach(function (ss) {
+    if (ss.job_id) return;
+    ss.messages = (ss.messages || []).filter(function (m) {
+      return !(m.role === "assistant" && !(m.content || "").trim());
+    });
+  });
 
   if (sessions.length) {
     currentId = sessions[0].id;

@@ -4677,18 +4677,25 @@ async function send() {
   }
 
   // 用户说「继续」时，明确提示模型接着上次往下写，避免从头重复
-  var __contWords = /^(继续|接着|继续写|接着写|go on|continue)[。.!！]*$/i;
+  var __contWords = /^(继续|接着|继续写|接着写|继续|go on|continue)[。.!！]*$/i;
   if (__contWords.test(text.trim())) {
-    var prevAi = null;
-    for (var pi = s.messages.length - 1; pi >= 0; pi--) {
-      if (s.messages[pi].role === "assistant" && (s.messages[pi].content || "").trim()) {
-        prevAi = s.messages[pi].content;
+    // 手动说「继续」：直接接着上一条回复写，内容合并，不新起消息
+    var lastAiMsg = null;
+    for (var pi2 = s.messages.length - 1; pi2 >= 0; pi2--) {
+      if (s.messages[pi2].role === "assistant" && (s.messages[pi2].content || "").trim()) {
+        lastAiMsg = s.messages[pi2];
         break;
       }
     }
-    if (prevAi) {
-      var tail = prevAi.slice(-300);
-      finalText = finalText + "\n\n（请从上一条回复中断的地方继续，紧接以下内容的结尾往下写，不要重复已经输出过的任何部分。上一条结尾是：……" + tail + "）";
+    if (lastAiMsg) {
+      s.__autoCont = 0;
+      s.__stalled = 0;
+      inputEl.value = "";
+      autoResize();
+      saveSessions();
+      sbSave(s);
+      startJob(s, lastAiMsg);
+      return;
     }
   }
 

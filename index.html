@@ -2154,8 +2154,7 @@ img { image-rendering: auto; }
 
 /* 超长代码块：头部粘住，滚动时下载/复制按钮始终可见 */
 .code-block {
-  max-height: 70vh;
-  overflow: auto;
+  overflow: visible;
 }
 .code-head {
   position: sticky;
@@ -4038,8 +4037,14 @@ function renderChat() {
   chatScroll.scrollTop = chatScroll.scrollHeight;
 
 
-  // 最后一条回复若不完整，给个「继续生成」按钮
-  if (typeof addContinueBar === "function") setTimeout(addContinueBar, 60);
+  // 最后一条回复若不完整，给个「继续生成」按钮（出错也不影响主体渲染）
+  try {
+    if (typeof addContinueBar === "function") {
+      setTimeout(function () {
+        try { addContinueBar(); } catch (e) {}
+      }, 60);
+    }
+  } catch (e) {}
 }
 
 

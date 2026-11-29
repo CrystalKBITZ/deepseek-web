@@ -4073,6 +4073,21 @@ let __msgSeq = 0;
 
 
 
+
+/* 续写拼接：如果上文停在未闭合的代码块里，就把新内容开头的围栏去掉，
+   否则会出现 ``````` 连在一起导致 Markdown 解析失败 */
+function joinContinuation(base, add) {
+  if (!base) return add || "";
+  if (!add) return base;
+  var fencesInBase = (base.match(/```/g) || []).length;
+  if (fencesInBase % 2 === 1) {
+    // 上文停在未闭合代码块里：去掉新内容开头的 ``` 行
+    var m = add.match(/^\s*```[^\n]*\n/);
+    if (m) return base + add.slice(m[0].length);
+  }
+  return base + add;
+}
+
 function buildMsgEl(role, text) {
 
   const div = document.createElement("div");
@@ -5008,7 +5023,7 @@ async function pollJob(s, jobId, bubble, mergeInto) {
 
   }
 
-  partial.content = baseText + text;
+  partial.content = joinContinuation(baseText, text);
 
   if (!bubble) {
     if (mergeInto) {
@@ -5053,7 +5068,7 @@ async function pollJob(s, jobId, bubble, mergeInto) {
 
         }
 
-        partial.content = baseText + text;
+        partial.content = joinContinuation(baseText, text);
 
         saveSessions();
 
@@ -5085,7 +5100,7 @@ async function pollJob(s, jobId, bubble, mergeInto) {
 
             bubble.className = "msg ai";
 
-            bubble.innerHTML = renderWithThink(reasoning, baseText + text);
+            bubble.innerHTML = renderWithThink(reasoning, joinContinuation(baseText, text));
 
           }
 
@@ -5127,7 +5142,7 @@ async function pollJob(s, jobId, bubble, mergeInto) {
         }
       } catch (e) {}
 
-      partial.content = baseText + text;
+      partial.content = joinContinuation(baseText, text);
 
       s.pending = false;
 
@@ -5171,7 +5186,7 @@ async function pollJob(s, jobId, bubble, mergeInto) {
         var MAX_CONT = 12;
         if (s.__autoCont < MAX_CONT && (s.__stalled || 0) < 2) {
           s.__autoCont++;
-          partial.content = baseText + text;
+          partial.content = joinContinuation(baseText, text);
           s.pending = false;
           s.job_id = null;
           saveSessions();

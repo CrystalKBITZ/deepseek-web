@@ -2130,6 +2130,27 @@ img { image-rendering: auto; }
   flex: none;
 }
 .quote-bar .qclose:hover { color: #e5484d; }
+
+.continue-bar {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 4px;
+}
+.continue-btn {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-sub);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .14s, color .14s, border-color .14s;
+}
+.continue-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+  border-color: #4a6cf7;
+}
 </style>
 
 </head>
@@ -3990,6 +4011,9 @@ function renderChat() {
 
   chatScroll.scrollTop = chatScroll.scrollHeight;
 
+
+  // 最后一条回复若不完整，给个「继续生成」按钮
+  if (typeof addContinueBar === "function") setTimeout(addContinueBar, 60);
 }
 
 
@@ -4683,6 +4707,37 @@ async function send() {
 
 
 /* 提交任务到 Edge Function，然后后台轮询（离线也不中断） */
+
+
+/* 历史消息没写完时，给一个「继续生成」按钮 */
+function addContinueBar() {
+  var s = current();
+  if (!s || s.pending) return;
+  if (!s.messages || !s.messages.length) return;
+  var last = s.messages[s.messages.length - 1];
+  if (!last || last.role !== "assistant") return;
+  var c = (last.content || "").trim();
+  if (!c) return;
+
+  var fences = (c.match(/```/g) || []).length;
+  var unclosed = (fences % 2 === 1);
+  var lastCh = c.slice(-1);
+  var complete = /[。！？.!?)）】"'`~>]/.test(lastCh);
+  if (unclosed || !complete) {
+    var bar = document.createElement("div");
+    bar.className = "continue-bar";
+    var btn = document.createElement("button");
+    btn.className = "continue-btn";
+    btn.textContent = "▶ 这条回复没写完，点这里接着生成";
+    btn.onclick = function () {
+      bar.remove();
+      startJob(s, last);
+    };
+    bar.appendChild(btn);
+    chatEl.appendChild(bar);
+    chatScroll.scrollTop = chatScroll.scrollHeight;
+  }
+}
 
 async function startJob(s, mergeInto) {
 

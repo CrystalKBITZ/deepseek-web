@@ -1089,13 +1089,19 @@ async function pollSync() {
 
   // 关键：逐条比较，永远保留「消息更多」的那一份
   // （本地刚发出的消息可能还没同步到云端，不能被云端覆盖掉）
+  function msgScore(x) {
+    const ms = (x && x.messages) || [];
+    let chars = 0;
+    for (const m of ms) chars += (m.content || "").length;
+    // 先比条数，条数相同再比总字符数
+    return ms.length * 1000000 + chars;
+  }
+
   const merged = cloud.map(remote => {
     const local = sessions.find(x => x.id === remote.id);
     if (!local) return remote;
-    const localCount = local.messages ? local.messages.length : 0;
-    const remoteCount = remote.messages ? remote.messages.length : 0;
-    // 本地更完整 → 用本地；否则用云端
-    return localCount > remoteCount ? local : remote;
+    // 本地内容更完整 → 用本地
+    return msgScore(local) >= msgScore(remote) ? local : remote;
   });
 
   // 本地独有、云端还没有的会话补进来
@@ -1423,6 +1429,7 @@ function renderChat() {
     return;
   }
   s.messages.forEach(m => addMsgEl(m.role === "user" ? "user" : "assistant", m.content));
+  chatScroll.scrollTop = chatScroll.scrollHeight;
 }
 
 /** 新对话时的欢迎页（DeepSeek 首页风格）。 */

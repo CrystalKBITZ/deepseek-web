@@ -5111,7 +5111,23 @@ async function pollJob(s, jobId, bubble, mergeInto) {
 
     if (job && (job.status === "done" || job.status === "error")) {
 
-      partial.content = text;
+      // 收尾：重新全量拉一次 chunk，确保不会漏掉最后几段
+      try {
+        const finalChunks = await fetchChunks(jobId, 0);
+        if (finalChunks && finalChunks.length) {
+          let rAll = "", tAll = "";
+          for (const c of finalChunks) {
+            const pp = splitChunk(c.content);
+            if (pp.kind === "reason") rAll += pp.body;
+            else if (pp.kind === "text") tAll += pp.body;
+            else if (pp.kind === "meta" && pp.body === "truncated") truncated = true;
+          }
+          if (tAll.length > text.length) text = tAll;
+          if (rAll.length > reasoning.length) reasoning = rAll;
+        }
+      } catch (e) {}
+
+      partial.content = baseText + text;
 
       s.pending = false;
 

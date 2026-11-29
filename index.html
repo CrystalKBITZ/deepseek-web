@@ -749,10 +749,10 @@
   gap: 6px;
   padding: 6px 0;
   overflow: hidden;
-  transition: width .16s ease;
 }
 .msg-index:hover .msg-index-inner {
-  width: 252px;
+  width: 252px !important;
+  min-width: 252px !important;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -773,15 +773,19 @@
 .msg-index-item:hover { background: #4a6cf7; }
 .msg-index:hover .msg-index-item {
   height: auto;
+  min-height: 0;
   padding: 6px 9px;
   font-size: 12px;
   line-height: 1.45;
   color: var(--text-sub);
   background: transparent;
   border-radius: 8px;
-  white-space: nowrap;
+  white-space: nowrap !important;
+  word-break: keep-all;
   overflow: hidden;
   text-overflow: ellipsis;
+  width: 100% !important;
+  box-sizing: border-box;
 }
 .msg-index:hover .msg-index-item:hover {
   background: var(--bg-hover);

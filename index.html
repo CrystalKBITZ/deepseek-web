@@ -5308,6 +5308,15 @@ async function pollJob(s, jobId, bubble) {
 
       s.job_id = null;
 
+      // 思考吃光预算、正文为空时给出明确提示
+      if (!text.trim() && reasoning.length > 2000) {
+        text = "> ⚠️ 模型把预算全用在思考上了（" + reasoning.length +
+               " 字），没留出正文空间。" + '\\n\\n> ' +
+               "> 建议：换用**不带思考**的模型（V4.1-Flash / 绿萝·V4.1-Flash），或把问题拆小一点。";
+        partial.content = text;
+        if (bubble) bubble.innerHTML = renderWithThink(reasoning, text);
+      }
+
       // 检测异常结束：结尾既不是标点也不像完整代码块
       if (!truncated && text && text.trim()) {
         var tailStr = text.trim();

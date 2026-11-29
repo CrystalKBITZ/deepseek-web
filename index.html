@@ -4658,6 +4658,7 @@ async function send() {
 
 
 
+  s.__autoCont = 0;   // 新一轮对话重置自动续写计数
   s.messages.push({ role: "user", content: finalText });
 
   if (s.title === "新对话") s.title = text.slice(0, 20);
@@ -5033,9 +5034,27 @@ async function pollJob(s, jobId, bubble) {
         }
       }
 
-      // 被输出上限截断时提示用户
+      // 被输出上限截断：自动续写（最多 2 次），失败才提示用户
       if (truncated && text) {
-        text += String.fromCharCode(10,10) + "> 回复达到输出上限被截断，发送「继续」可接着生成。";
+        if (!s.__autoCont) s.__autoCont = 0;
+        if (s.__autoCont < 2) {
+          s.__autoCont++;
+          partial.content = text;
+          s.pending = false;
+          s.job_id = null;
+          saveSessions();
+          sbSave(s);
+          renderChat();
+          // 追加一条「继续」指令，并把已有内容作为上文
+          s.messages.push({
+            role: "user",
+            content: "继续往下写，直接紧接上一条回复的结尾，不要重复已经写过的任何内容，也不要重新开始。"
+          });
+          setTimeout(function () { startJob(s); }, 200);
+          return;
+        }
+        text += String.fromCharCode(10,10) +
+          "> 已自动续写 2 次仍未写完，发送「继续」可再续。";
         partial.content = text;
         if (bubble) bubble.innerHTML = md(text);
       }

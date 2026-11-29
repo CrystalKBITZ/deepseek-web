@@ -485,8 +485,8 @@
 
   .scroll-bottom {
     position: absolute;
-    right: 28px;
-    bottom: 92px;
+    right: 96px;
+    bottom: 28px;
     width: 36px; height: 36px;
     border-radius: 50%;
     background: var(--bg-card);
@@ -790,12 +790,17 @@
 .msg-index:hover .msg-index-item {
   height: auto;
   min-height: 0;
+  width: 100% !important;
+  margin-left: 0;
   padding: 6px 9px;
   font-size: 12px;
   line-height: 1.45;
   color: var(--text-sub);
   background: transparent;
   border-radius: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .msg-index:hover .msg-index-item:hover {
   background: var(--bg-hover);

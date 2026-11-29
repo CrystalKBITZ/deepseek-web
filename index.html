@@ -1759,7 +1759,7 @@ async function decryptKey(password, payloadB64) {
     "raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveKey"]
   );
   const key = await crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt, iterations: 70000, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" },
     baseKey,
     { name: "AES-GCM", length: 256 },
     false,

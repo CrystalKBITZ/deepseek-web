@@ -4659,6 +4659,7 @@ async function send() {
 
 
   s.__autoCont = 0;   // 新一轮对话重置自动续写计数
+  s.__stalled = 0;
   s.messages.push({ role: "user", content: finalText });
 
   if (s.title === "新对话") s.title = text.slice(0, 20);
@@ -5053,10 +5054,15 @@ async function pollJob(s, jobId, bubble, mergeInto) {
         }
       }
 
-      // 被输出上限截断：自动续写（最多 2 次），内容接在同一条消息里
+      // 被输出上限截断：自动续写，直到写完（上限 12 轮 / 连续无进展即停）
       if (truncated && text) {
         if (!s.__autoCont) s.__autoCont = 0;
-        if (s.__autoCont < 2) {
+        // 无进展检测：这一轮新增太少说明模型也没内容可写了
+        if (text.length < 60) s.__stalled = (s.__stalled || 0) + 1;
+        else s.__stalled = 0;
+
+        var MAX_CONT = 12;
+        if (s.__autoCont < MAX_CONT && (s.__stalled || 0) < 2) {
           s.__autoCont++;
           partial.content = baseText + text;
           s.pending = false;
@@ -5067,8 +5073,10 @@ async function pollJob(s, jobId, bubble, mergeInto) {
           setTimeout(function () { startJob(s, partial); }, 200);
           return;
         }
+
+        var why = (s.__stalled || 0) >= 2 ? "模型似乎已经写完" : "已达 " + MAX_CONT + " 轮上限";
         var done = baseText + text + String.fromCharCode(10,10) +
-          "> 已自动续写 2 次仍未写完，发送「继续」可再续。";
+          "> 自动续写结束（" + why + "）。如仍需更多，发送「继续」。";
         partial.content = done;
         if (bubble) bubble.innerHTML = md(done);
       }

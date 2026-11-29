@@ -4329,7 +4329,7 @@ function repairFences(t) {
     if (!inCode && reFile.test(L.trim())) {
       var prevBlank = (fi === 0) || (arr[fi - 1].trim() === "") || /^```/.test(arr[fi - 1].trim());
       var nxt = (fi + 1 < arr.length) ? String(arr[fi + 1]) : "";
-      var nextCode = nxt.trim() !== "" && /^[#a-zA-Z_\/@.-]/.test(nxt);
+      var nextCode = nxt.trim() !== "" && /^[ 	]*[#a-zA-Z_\/@.-]/.test(nxt);
       if (prevBlank && nextCode) {
         res.push("```" + L.trim());
         inCode = true;

@@ -1750,7 +1750,8 @@ function sessionGroup(s) {
   if (ts >= d0 - day) return "昨天";
   if (ts >= d0 - 7 * day) return "7 天内";
   if (ts >= d0 - 30 * day) return "30 天内";
-  return "更早";
+  // 超过一个月：按月显示，如「2026年9月」
+  return t.getFullYear() + "年" + (t.getMonth() + 1) + "月";
 }
 
 function renderSessions() {
@@ -1784,9 +1785,31 @@ function renderSessions() {
 
   addGroup("置顶", pinned);
 
-  const order = ["今天", "昨天", "7 天内", "30 天内", "更早"];
+  const order = ["今天", "昨天", "7 天内", "30 天内"];
   order.forEach(function (g) {
     addGroup(g, normal.filter(function (x) { return sessionGroup(x) === g; }));
+  });
+
+  // 更早的按月份分组，从新到旧
+  const monthMap = new Map();
+  normal.forEach(function (x) {
+    const g = sessionGroup(x);
+    if (order.indexOf(g) >= 0) return;
+    if (!monthMap.has(g)) monthMap.set(g, []);
+    monthMap.get(g).push(x);
+  });
+  const monthKeys = Array.from(monthMap.keys()).sort(function (a, b) {
+    function key(z) {
+      const m = z.match(/(\d{4})年(\d{1,2})月/);
+      return m ? (+m[1]) * 100 + (+m[2]) : 0;
+    }
+    return key(b) - key(a);
+  });
+  monthKeys.forEach(function (g) {
+    const list = monthMap.get(g).sort(function (a, b) {
+      return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
+    });
+    addGroup(g, list);
   });
 
   if (__selectMode) {

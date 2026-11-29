@@ -485,8 +485,8 @@
 
   .scroll-bottom {
     position: absolute;
-    left: 50%;
-    bottom: 190px;                     /* 抬高到输入框上方 */
+    right: 30px;
+    bottom: 190px;                     /* 输入框上方，与发送键右对齐 */
     width: 34px; height: 34px;
     border-radius: 50%;
     background: var(--bg-card);
@@ -498,12 +498,12 @@
     box-shadow: var(--shadow-lg);
     opacity: 0; pointer-events: none;
     transition: opacity .2s, transform .2s, background .14s;
-    transform: translateX(-50%) translateY(8px);
+    transform: translateY(8px);
     z-index: 30;
   }
   .scroll-bottom.show {
     opacity: 1; pointer-events: auto;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
   }
   .scroll-bottom:hover { background: var(--bg-hover); color: var(--text); }
 

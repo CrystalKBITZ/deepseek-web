@@ -1868,7 +1868,15 @@ document.addEventListener("click", function (e) {
   const th = e.target.closest(".think-head[data-think]");
   if (th) {
     const body = th.nextElementSibling;
-    if (body) body.style.display = (body.style.display === "none") ? "" : "none";
+    const nowHidden = body && body.style.display === "none";
+    window.__thinkOpen = !!nowHidden;
+    if (body) body.style.display = nowHidden ? "" : "none";
+    const span = th;
+    span.childNodes.forEach(function (n) {
+      if (n.nodeType === 3 && n.textContent.indexOf("点击") >= 0) {
+        n.textContent = n.textContent.replace(/点击.*$/, "点击" + (window.__thinkOpen ? "收起" : "展开") + "）");
+      }
+    });
     return;
   }
   const btn = e.target.closest(".dl-btn, .cp-btn");
@@ -2111,14 +2119,18 @@ function splitChunk(c) {
 }
 
 /* 把思考内容渲染成可折叠区，正文在下面 */
+window.__thinkOpen = false;
+window.__thinkSecs = 0;
+
 function renderWithThink(reasoning, text) {
   let html = "";
   if (reasoning && reasoning.trim()) {
-    const secs = Math.max(1, Math.round(reasoning.length / 40));
+    const secs = window.__thinkSecs || Math.max(1, Math.round(reasoning.length / 40));
+    const open = window.__thinkOpen;
     html += '<div class="think-box">' +
       '<div class="think-head think-done" data-think="1">' +
-      '<span class="think-dot done"></span>已深度思考（约 ' + secs + ' 秒，点击展开）</div>' +
-      '<div class="think-body" style="display:none">' + escHtml(reasoning) + '</div></div>';
+      '<span class="think-dot done"></span>已深度思考（' + secs + ' 秒，点击' + (open ? '收起' : '展开') + '）</div>' +
+      '<div class="think-body" style="display:' + (open ? '' : 'none') + '">' + escHtml(reasoning) + '</div></div>';
   }
   html += text ? md(text) : "";
   if (!text) {
@@ -2160,6 +2172,7 @@ async function pollJob(s, jobId, bubble) {
   }
 
   let idle = 0;
+  const startedAt = Date.now();
   while (true) {
     await sleep(250);
     let added = 0;
@@ -2181,10 +2194,13 @@ async function pollJob(s, jobId, bubble) {
           bubble = nodes.length ? nodes[nodes.length - 1] : null;
         }
         if (bubble) {
+          window.__thinkSecs = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
           bubble.className = "msg ai";
           bubble.innerHTML = renderWithThink(reasoning, text);
         }
-        chatScroll.scrollTop = chatScroll.scrollHeight;
+        // 只在用户本来就贴着底部时才自动跟随，避免打断往上翻
+        const nearBottom = (chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight) < 120;
+        if (nearBottom) chatScroll.scrollTop = chatScroll.scrollHeight;
       }
     } catch (e) {}
 

@@ -763,24 +763,25 @@
 })();
 
 /* ---------- 右侧对话导航 ---------- */
+#chat { position: relative; }
 .msg-index {
-  position: fixed !important;
-  right: 0 !important;
-  left: auto !important;
+  position: absolute;
+  right: 4px;
+  left: auto;
   top: 50%;
   transform: translateY(-50%);
-  max-height: 62vh;
+  max-height: 70vh;
   width: 14px;
   z-index: 70;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  pointer-events: auto;        /* 必须能收鼠标事件，否则打不开 */
+  pointer-events: auto;
 }
 .msg-index-inner {
   pointer-events: auto;
   width: 13px;
-  max-height: 62vh;
+  height: auto;
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -915,8 +916,7 @@
         </div>
       </div>
     </div>
-    <div id="chat"><div class="chat-inner" id="chatInner"></div></div>
-<div class="msg-index" id="msgIndex"><div class="msg-index-inner" id="msgIndexInner"></div></div>
+    <div id="chat"><div class="chat-inner" id="chatInner"></div><div class="msg-index" id="msgIndex"><div class="msg-index-inner" id="msgIndexInner"></div></div></div>
     <div class="history-pop" id="historyPop"></div>
     <div id="composer">
       <div class="composer-inner">

@@ -3055,25 +3055,80 @@ let __attachments = [];
 
     btn.addEventListener("click", function () { input.click(); });
 
+    // 懒加载 CDN 库
+    function loadLib(url) {
+      return new Promise(function (resolve, reject) {
+        if (document.querySelector('script[src="' + url + '"]')) return resolve();
+        var sc = document.createElement("script");
+        sc.src = url;
+        sc.onload = resolve;
+        sc.onerror = function () { reject(new Error("加载失败: " + url)); };
+        document.head.appendChild(sc);
+      });
+    }
+
+    async function parseFile(f) {
+      var name = f.name.toLowerCase();
+
+      if (name.endsWith(".pdf")) {
+        await loadLib("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
+        if (!window.pdfjsLib) throw new Error("pdf.js 未就绪");
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+        var buf = await f.arrayBuffer();
+        var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        var out = "";
+        for (var i = 1; i <= pdf.numPages; i++) {
+          var page = await pdf.getPage(i);
+          var content = await page.getTextContent();
+          out += content.items.map(function (it) { return it.str; }).join(" ") + "\n";
+        }
+        return out;
+      }
+
+      if (name.endsWith(".docx")) {
+        await loadLib("https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js");
+        if (!window.mammoth) throw new Error("mammoth 未就绪");
+        var b2 = await f.arrayBuffer();
+        var r = await mammoth.extractRawText({ arrayBuffer: b2 });
+        return r.value;
+      }
+
+      if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+        await loadLib("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+        if (!window.XLSX) throw new Error("SheetJS 未就绪");
+        var b3 = await f.arrayBuffer();
+        var wb = XLSX.read(b3);
+        var out2 = "";
+        wb.SheetNames.forEach(function (sn) {
+          out2 += "[工作表：" + sn + "]\n" + XLSX.utils.sheet_to_csv(wb.Sheets[sn]) + "\n\n";
+        });
+        return out2;
+      }
+
+      var isText = /\.(txt|md|markdown|py|js|ts|json|csv|log|html|css|xml|yml|yaml|ini|conf|sh|java|c|cpp|h|go|rs|sql|toml|env)$/i.test(f.name)
+        || (f.type && f.type.indexOf("text") === 0);
+      if (isText) return await f.text();
+
+      return null;
+    }
+
     input.addEventListener("change", async function () {
       var files = Array.from(input.files || []);
       for (var i = 0; i < files.length; i++) {
         var f = files[i];
-        if (f.size > 1024 * 1024) {
-          alert(f.name + " 超过 1MB，跳过");
-          continue;
-        }
-        var isText = /\.(txt|md|markdown|py|js|ts|json|csv|log|html|css|xml|yml|yaml|ini|conf|sh|java|c|cpp|h|go|rs|sql|toml|env)$/i.test(f.name)
-          || (f.type && f.type.indexOf("text") === 0);
-        if (!isText) {
-          alert(f.name + "：当前只支持文本类文件（txt/md/py/js/json/csv 等）。\n图片、PDF、Word 暂不支持（DeepSeek API 只接受文本）。");
+        if (f.size > 8 * 1024 * 1024) {
+          alert(f.name + " 超过 8MB，跳过");
           continue;
         }
         try {
-          var text = await f.text();
+          var text = await parseFile(f);
+          if (text === null) {
+            alert(f.name + "：不支持的类型。\n\n支持：PDF / Word(.docx) / Excel(.xlsx) / 文本类");
+            continue;
+          }
           __attachments.push({ name: f.name, text: text });
         } catch (e) {
-          alert(f.name + " 读取失败");
+          alert(f.name + " 解析失败：" + (e.message || e));
         }
       }
       input.value = "";

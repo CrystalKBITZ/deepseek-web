@@ -2848,11 +2848,99 @@ async function pollSync() {
 
 
 
+/* ---------- Supabase Realtime：多设备即时同步 ---------- */
+var __rtSocket = null;
+var __rtRetry = 0;
+
+/* 拉取单条会话并合并到本地（云端更新时触发） */
+async function pullOneSession(id) {
+  try {
+    const r = await fetch(SB_URL + SB_TABLE + "?id=eq." + encodeURIComponent(id) + "&select=*", {
+      headers: sbHeaders(),
+      cache: "no-store"
+    });
+    if (!r.ok) return;
+    const rows = await r.json();
+    if (!rows || !rows.length) return;
+    const row = rows[0];
+    const remote = {
+      id: row.id,
+      title: row.title || "新对话",
+      model: row.model || "deepseek-flash",
+      messages: row.messages || [],
+      updated_at: row.updated_at || null,
+      pinned: row.pinned === true
+    };
+    const local = sessions.find(x => x.id === remote.id);
+    function size(x) {
+      var ms = (x && x.messages) || [];
+      var n = 0;
+      for (var i = 0; i < ms.length; i++) n += ((ms[i].content) || "").length;
+      return ms.length * 1000000 + n;
+    }
+    if (!local) {
+      sessions.unshift(remote);
+    } else if (size(remote) > size(local)) {
+      // 云端更完整（另一台设备刚发完）→ 采纳云端
+      local.messages = remote.messages;
+      local.title = remote.title;
+      local.updated_at = remote.updated_at;
+      if (remote.pinned) local.pinned = true;
+    } else {
+      return;   // 本地更新，不覆盖
+    }
+    saveSessions();
+    renderSessions();
+    if (currentId === remote.id) renderChat();
+    console.log("[realtime] 已同步会话", remote.id.slice(-6));
+  } catch (e) {}
+}
+
+function startRealtime() {
+  if (!window.WebSocket) return;
+  if (__rtSocket && __rtSocket.readyState <= 1) return;
+  var wsUrl = SB_URL.replace("https://", "wss://").replace("http://", "ws://") +
+    "/realtime/v1/websocket?apikey=" + encodeURIComponent(SB_KEY) + "&vsn=1.0.0";
+  try { __rtSocket = new WebSocket(wsUrl); } catch (e) { return; }
+
+  __rtSocket.onopen = function () {
+    __rtRetry = 0;
+    try {
+      __rtSocket.send(JSON.stringify({
+        topic: "realtime:public:dsweb_sessions",
+        event: "phx_join",
+        payload: { config: { broadcast: { self: false }, presence: { key: "" } } },
+        ref: "1"
+      }));
+    } catch (e) {}
+    console.log("[realtime] 已连接");
+  };
+
+  __rtSocket.onmessage = function (ev) {
+    var msg;
+    try { msg = JSON.parse(ev.data); } catch (e) { return; }
+    if (msg.event === "postgres_changes") {
+      var rec = msg.payload && (msg.payload.record || msg.payload.new);
+      if (rec && rec.id) pullOneSession(rec.id);
+    }
+  };
+
+  __rtSocket.onclose = function () {
+    __rtRetry++;
+    var wait = Math.min(30000, 2000 * __rtRetry);
+    setTimeout(startRealtime, wait);
+  };
+
+  __rtSocket.onerror = function () {};
+}
+
+
 function startPolling() {
 
   if (pollTimer) clearInterval(pollTimer);
 
   pollTimer = setInterval(pollSync, 5000);
+  if (typeof startRealtime === "function") startRealtime();   // 优先走 WebSocket 推送，轮询仅作兜底
 
 }
 

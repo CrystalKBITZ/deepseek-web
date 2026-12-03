@@ -2198,6 +2198,81 @@ img { image-rendering: auto; }
 [data-theme="dark"] .code-body .kw { color: #c792ea; }
 </style>
 
+<link rel="stylesheet" href="vendor/katex.min.css">
+<link rel="stylesheet" href="vendor/highlight.min.css">
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+
+
+<style>
+/* ===== 对齐 chat.deepseek.com 官方网页样式 ===== */
+.msg { font-size: 16px; line-height: 1.85; color: inherit; }
+.msg p { margin: 0 0 16px; }
+.msg h1 { font-size: 28px; font-weight: 700; margin: 26px 0 14px; line-height: 1.35; }
+.msg h2 { font-size: 24px; font-weight: 700; margin: 24px 0 12px; line-height: 1.4; }
+.msg h3 { font-size: 19px; font-weight: 700; margin: 20px 0 10px; line-height: 1.45; }
+.msg h4 { font-size: 17px; font-weight: 600; margin: 16px 0 8px; }
+.msg ul, .msg ol { margin: 0 0 16px; padding-left: 26px; }
+.msg li { margin: 7px 0; }
+.msg li > p { margin: 0; }
+.msg strong { font-weight: 600; }
+.msg em { font-style: italic; }
+.msg a { color: #4d6bfe; text-decoration: none; }
+.msg a:hover { text-decoration: underline; }
+.msg hr { border: none; border-top: 1px solid #ececf1; margin: 24px 0; }
+
+/* 行内代码 */
+.msg code:not(.code-body):not(pre code) {
+  background: #f2f3f5; color: #1f2328; border-radius: 6px;
+  padding: 2px 6px; font-size: .9em;
+  font-family: Consolas, "SF Mono", Menlo, monospace, "Microsoft YaHei";
+}
+
+/* 表格：无竖线，只有横线 */
+.msg table { border-collapse: collapse; width: 100%; margin: 14px 0 20px; font-size: 15.5px; }
+.msg th, .msg td { border: none; border-bottom: 1px solid #ececf1; padding: 12px 14px; text-align: left; vertical-align: top; }
+.msg th { font-weight: 700; color: #0f1114; }
+.msg tr:last-child td { border-bottom: none; }
+
+/* 引用：细竖线 */
+.msg blockquote {
+  margin: 0 0 18px; padding: 2px 0 2px 14px; border-left: 2px solid #d9dbe1;
+  color: inherit; opacity: .92;
+}
+
+/* 公式居中 */
+.msg .katex-display { margin: 18px 0; text-align: center; }
+
+/* ===== 代码块：浅灰卡片，无行号（官方样式）===== */
+.code-block {
+  margin: 14px 0 20px; border-radius: 12px; overflow: hidden;
+  background: #f7f8fa !important; border: none !important;
+}
+.code-head {
+  display: flex !important; align-items: center !important; justify-content: space-between !important;
+  padding: 10px 16px 4px !important; background: transparent !important;
+  color: #6b7280 !important; font-size: 13px !important; border: none !important;
+}
+.code-head .code-name { color: #6b7280 !important; font-family: inherit !important; }
+.code-head .dl-btn, .code-head .cp-btn {
+  background: transparent !important; border: none !important; color: #6b7280 !important;
+  font-size: 13px !important; padding: 2px 6px !important; margin-left: 10px !important; cursor: pointer;
+}
+.code-head .dl-btn:hover, .code-head .cp-btn:hover { color: #1f2328 !important; }
+.code-body {
+  margin: 0 !important; padding: 4px 18px 18px !important;
+  background: #f7f8fa !important; color: #1f2328 !important;
+  font-family: Consolas, "SF Mono", Menlo, monospace, "Microsoft YaHei" !important;
+  font-size: 14px !important; line-height: 1.75 !important;
+  overflow-x: auto !important; white-space: pre !important;
+}
+/* 隐藏行号栏（官方无行号） */
+.code-body .cl::before { display: none !important; }
+.code-body .cl { display: block; }
+/* 语法配色（浅色主题） */
+.code-body .kw { color: #c026d3 !important; font-weight: 400 !important; }
+</style>
 </head>
 
 <body>
@@ -4075,6 +4150,10 @@ function deleteSession(s) {
 
 function renderChat() {
 
+  /* 记录渲染前的滚动位置：用户在上方看内容时不要被强制拉到底部 */
+  var __prevScroll = chatScroll.scrollTop;
+  var __nearBottom = (chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight) < 140;
+
   __fileStore = [];            // 重建前清空，否则索引错位导致下载取错文件
   chatEl.innerHTML = "";
 
@@ -4186,7 +4265,8 @@ function renderChat() {
 
   }
 
-  chatScroll.scrollTop = chatScroll.scrollHeight;
+  if (__nearBottom) chatScroll.scrollTop = chatScroll.scrollHeight;
+  else chatScroll.scrollTop = __prevScroll;
 
 
   // 最后一条回复若不完整，给个「继续生成」按钮（出错也不影响主体渲染）
@@ -4261,7 +4341,7 @@ function buildMsgEl(role, text) {
 
   var clean = sanitizeText(text || "");
 
-  if (role === "assistant") div.innerHTML = md(clean);
+  if (role === "assistant") div.innerHTML = mdStream(clean, "m-" + (div.dataset.midx || "0"));
 
   else div.textContent = clean;
 
@@ -4277,7 +4357,8 @@ function addMsgEl(role, text) {
 
   chatEl.appendChild(div);
 
-  chatScroll.scrollTop = chatScroll.scrollHeight;
+  if (chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight < 140)
+    chatScroll.scrollTop = chatScroll.scrollHeight;
 
   return div;
 
@@ -4464,89 +4545,76 @@ function repairFences(t) {
   return t;
 }
 
-function md(text) {
-
-  text = stripInstrLeak(repairFences(sanitizeText(text)));
-
-  let out = "";
-
-  let rest = text;
-
-  const fence = /```([^\n]*)\n([\s\S]*?)(?:```|$)/;
-
-
-
-  while (true) {
-
-    const m = rest.match(fence);
-
-    if (!m) {
-
-      out += inlineMd(escHtml(rest));
-
-      break;
-
-    }
-
-    out += inlineMd(escHtml(rest.slice(0, m.index)));
-
-
-
-    const info = (m[1] || "").trim();
-
-    const body = m[2];
-
-    let fname = "";
-
-    let lang = "";
-
-    if (info.includes(":")) {
-
-      const parts = info.split(":");
-
-      lang = parts[0].trim();
-
-      fname = parts.slice(1).join(":").trim();
-
-    } else if (/\.\w+$/.test(info)) {
-
-      fname = info;
-
-    } else {
-
-      lang = info;
-
-    }
-
-
-
-    const idx = __fileStore.push({ name: fname, code: body }) - 1;
-
-    const label = fname || (lang ? lang + " 代码" : "代码");
-
-
-
-    out += '<div class="code-block">' +
-
-      '<div class="code-head"><span class="code-name">' + escHtml(label) + '</span>' +
-
-      '<button class="dl-btn" data-idx="' + idx + '">下载</button>' +
-
-      '<button class="cp-btn" data-idx="' + idx + '">复制</button>' +
-
-      '</div><pre class="code-body">' + wrapCodeLines(highlightCode(escHtml(body), lang)) + '</pre></div>';
-
-
-
-    rest = rest.slice(m.index + m[0].length);
-
+function buildCodeBlock(info, body) {
+  let lang = "", fname = "";
+  info = (info || "").trim();
+  if (info.indexOf(":") >= 0) {
+    const parts = info.split(":");
+    lang = parts[0].trim();
+    fname = parts.slice(1).join(":").trim();
+  } else if (/\.\w+$/.test(info)) {
+    fname = info;
+  } else {
+    lang = info;
   }
+  const idx = __fileStore.push({ name: fname, code: body }) - 1;
+  const label = fname || (lang ? lang + " 代码" : "代码");
+  return '<div class="code-block">' +
+    '<div class="code-head"><span class="code-name">' + escHtml(label) + '</span>' +
+    '<button class="dl-btn" data-idx="' + idx + '">下载</button>' +
+    '<button class="cp-btn" data-idx="' + idx + '">复制</button>' +
+    '</div><pre class="code-body">' + wrapCodeLines(highlightCode(escHtml(body), lang)) + '</pre></div>';
+}
 
-  return out;
-
+/* 渲染管线（与 DSH 一致）：marked + KaTeX，代码块保持原有卡片样式 */
+function md(text) {
+  text = stripInstrLeak(repairFences(sanitizeText(text)));
+  const codes = [];
+  let src = text.replace(/```([^\n`]*)\n([\s\S]*?)```/g, function (m, info, body) {
+    codes.push(buildCodeBlock(info, body));
+    return "\n\nCBLKTOKEN" + (codes.length - 1) + "END\n\n";
+  });
+  let html;
+  try {
+    html = marked.parse(src, { gfm: true, breaks: true, mangle: false, headerIds: false });
+  } catch (err) {
+    html = escHtml(src).replace(/\n/g, "<br>");
+  }
+  html = html.replace(/CBLKTOKEN(\d+)END/g, function (m, i) { return codes[+i] || ""; });
+  if (typeof katex !== "undefined") {
+    html = html.replace(/\$\$([\s\S]+?)\$\$/g, function (m, tex) {
+      try { return katex.renderToString(tex, { displayMode: true, throwOnError: false }); } catch (e) { return m; }
+    });
+    html = html.replace(/\\\(([\s\S]+?)\\\)/g, function (m, tex) {
+      try { return katex.renderToString(tex, { displayMode: false, throwOnError: false }); } catch (e) { return m; }
+    });
+  }
+  return html;
 }
 
 
+/* ===== 流式增量渲染：已完成的段落不再重复解析 ===== */
+var __mdCache = {};
+function __safeCut(text) {
+  var cut = 0, i = 0, inFence = false;
+  while (i < text.length) {
+    if (text.substr(i, 3) === "```") { inFence = !inFence; i += 3; continue; }
+    if (!inFence && text.substr(i, 2) === "\n\n") cut = i + 2;
+    i++;
+  }
+  return cut;
+}
+function mdStream(text, key) {
+  if (!key) return md(text);
+  var cut = __safeCut(text);
+  var c = __mdCache[key];
+  if (!c) { c = __mdCache[key] = { n: -1, html: "" }; }
+  if (cut > c.n) {
+    c.n = cut;
+    c.html = cut > 0 ? md(text.slice(0, cut)) : "";
+  }
+  return c.html + md(text.slice(cut));
+}
 
 function inlineMd(s) {
 
@@ -5097,6 +5165,7 @@ function addContinueBar() {
     };
     bar.appendChild(btn);
     chatEl.appendChild(bar);
+    if (chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight < 140)
     chatScroll.scrollTop = chatScroll.scrollHeight;
   }
 }
@@ -5421,7 +5490,12 @@ async function pollJob(s, jobId, bubble, mergeInto) {
 
             bubble.className = "msg ai";
 
+            /* 记录重绘前后的高度与位置：用户在上方阅读时，让同样内容停在原处 */
+            var __prevH = bubble.offsetHeight;
+            var __nearBottomNow = (chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight) < 140;
             bubble.innerHTML = renderWithThink(reasoning, joinContinuation(baseText, text));
+            var __newH = bubble.offsetHeight;
+            if (!__nearBottomNow) chatScroll.scrollTop += (__newH - __prevH);
 
             }
           }
